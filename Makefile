@@ -6,17 +6,20 @@
 #    By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/06 12:20:22 by nicolive          #+#    #+#              #
-#    Updated: 2025/11/12 11:23:30 by nicolive         ###   ########.fr        #
+#    Updated: 2025/11/13 13:43:54 by nicolive         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
-NAME 		= MutantStack
+NAME 		= webserv
 
 SRC_DIR 	= src
 INC_DIR		= inc
 OBJ_DIR 	= obj
 
 SRC 		= 	$(SRC_DIR)/main.cpp \
+				$(SRC_DIR)/config/Config.cpp $(SRC_DIR)/config/ConfigChecks.cpp $(SRC_DIR)/config/ConfigParse.cpp $(SRC_DIR)/config/getterConfig.cpp\
+				$(SRC_DIR)/utils/utils_transform.cpp \
+				\
 				
 				
 OBJ			= $(SRC:$(SRC_DIR)/%.cpp=$(OBJ_DIR)/%.o)
@@ -33,6 +36,9 @@ $(NAME): $(OBJ)
 
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(OBJ_DIR)
+	@mkdir -p $(OBJ_DIR)/config
+	@mkdir -p $(OBJ_DIR)/utils
+	
 	$(CC) $(CPPFLAGS) $(INCS) -MMD -MP -c $< -o $@
 
 -include $(DEPS)

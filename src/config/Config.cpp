@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/13 15:36:37 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/13 18:35:43 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,6 +58,12 @@ std::vector<std::string> Config::tokenization(const std::string &content) {
 	for (size_t i = 0; i < content.size(); ++i) 
 	{
 		char c = content[i];
+		if (c == '#')
+		{
+			while (i < content.size() && content[i] != '\n')
+				++i;
+			continue;
+		}
 		if (std::isspace(static_cast<unsigned char>(c)))
 			continue;
 		else if (c == '{' || c == '}' || c == ';') 
@@ -66,13 +72,19 @@ std::vector<std::string> Config::tokenization(const std::string &content) {
 		{
 			token.clear();
 			while (i < content.size() && !std::isspace(static_cast<unsigned char>(content[i])) && 
-				content[i] != '{' && content[i] != '}' && content[i] != ';') 
+				content[i] != '{' && content[i] != '}' && content[i] != ';' && content[i] != '#') 
 			{
 				token += content[i];
 				++i;
 			}
+			if (i < content.size() && content[i] == '#')
+			{
+				while (i < content.size() && content[i] != '\n')
+					++i;
+			}
 			--i;
-			tokens.push_back(token);
+			if(!token.empty())
+				tokens.push_back(token);
 		}
 	}
 
