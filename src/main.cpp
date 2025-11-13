@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 16:56:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/12 18:29:03 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/13 16:07:23 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,6 +25,34 @@ int main(int argc, char const *argv[])
 		return 1;
 	}
 	
-	Config config(config_path);
+	try
+	{
+		
+		Config config(config_path);
+		// setup_serverSocket(config);
+		int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+
+		sockaddr_in serverAddress;
+		serverAddress.sin_family = AF_INET;
+		serverAddress.sin_port = htons(config.getListeningPorts()[0]);
+		serverAddress.sin_addr.s_addr = INADDR_ANY; //(127.0.0.1)
+		
+		bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
+		listen(serverSocket, 5);
+		int clientSocket = accept(serverSocket, NULL, NULL);
+
+		char buffer[1024] = {0};
+		recv(clientSocket, buffer, sizeof(buffer), 0);
+		std::cout << "Message from client: " << buffer << std::endl;
+	}
+	catch(const std::exception& e)
+	{
+		std::cerr << e.what() << '\n';
+	}
+	
+	
+	
+	
+
 	return 0;
 }
