@@ -13,8 +13,8 @@
 #ifndef __UTILS_HPP__
 #define __UTILS_HPP__
 
-#include <string>
 #include <sstream>
+#include <string>
 
 int strToInt(const std::string &str);
 std::string intToStr(const int &value);

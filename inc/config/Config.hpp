@@ -13,55 +13,56 @@
 #ifndef __CONFIG_HPP__
 #define __CONFIG_HPP__
 
-#include <string>
-#include <vector>
-#include <stdexcept>
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 #include "../../inc/utils/utils.hpp"
 
 #define DEFAULT_CONFIG_PATH "./config/config.conf"
 
-struct keys
-{
-	std::string name;
-	std::vector<std::string> values;
+struct keys {
+  std::string name;
+  std::vector<std::string> values;
 };
 
-struct Block
-{
-	std::string name;
-	std::vector<std::string> paths;
-	std::vector<keys> keys;
-	std::vector<Block> childs;
+// Nico TODO: si dans "location" block, s'assurer que <Block> location n'est pas accessible (non authorisé), location { location{...} } = faux
+// Nico TODO: populate _ListeningPorts and _hosts via parseKeys or adjust logic to simply save as lambda key:value and let me fetch them later
+struct Block {
+  std::string name;               // "server" or "location"
+  std::vector<std::string> paths; // e.g. "/" for location / { ... }
+  std::vector<keys> keys;         // directives like listen, host, root...
+  std::vector<Block> location;    // changed to location for easier readability (no other possibility anyways)
+  // To populate
+  std::vector<int> _listeningPorts;
+  std::vector<std::string> _hosts;
 };
 
-class Config
-{
-	public:
-		Config(const std::string filename);
-		~Config();
-	
-		std::vector<int> getListeningPorts() const;
-		std::vector<std::string> getHost() const;
-		std::vector<Block> getServer() const;
-		
-	private:
-			std::vector<Block> _servers;
-			std::vector<int> _listeningPorts;
-			std::vector<std::string> _hosts;
-			
-			void parseConfig(const std::string filename);
-			
-			bool isConfigFileValid(const std::string filename);
-			void checkDuplicatePort(const std::vector<int> &_listeningPorts);
-			
-			std::vector<std::string> tokenization(const std::string &content);
-			Block parseBlock(std::vector<std::string> &tokens, size_t &pos);
-			keys parseKeys(std::vector<std::string> &tokens, size_t &pos);
-};
+class Config {
+public:
+  Config(const std::string filename);
+  ~Config();
 
+  std::vector<int> getListeningPorts() const;
+  std::vector<std::string> getHost() const;
+  const std::vector<Block> &getServer() const; // changed to '&' so Listener struct can point to respective blocks.
+
+private:
+  std::vector<Block> _servers;
+  std::vector<int> _listeningPorts;
+  std::vector<std::string> _hosts;
+
+  void parseConfig(const std::string filename);
+
+  bool isConfigFileValid(const std::string filename);
+  void checkDuplicatePort(const std::vector<int> &_listeningPorts);
+
+  std::vector<std::string> tokenization(const std::string &content);
+  Block parseBlock(std::vector<std::string> &tokens, size_t &pos); // modified logic - block.child.pushback of a server token is not acceptable in config file (nested server should not work) + modified .child to .location for readability
+  keys parseKeys(std::vector<std::string> &tokens, size_t &pos);
+};
 
 #endif

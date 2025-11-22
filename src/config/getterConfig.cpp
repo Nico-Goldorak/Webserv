@@ -12,7 +12,10 @@
 
 #include "../../inc/config/Config.hpp"
 
-std::vector<int> Config::getListeningPorts() const
-{
-	return this->_listeningPorts;
+std::vector<int> Config::getListeningPorts() const {
+  return this->_listeningPorts;
+}
+
+const std::vector<Block> &Config::getServer() const {
+  return this->_servers;
 }
