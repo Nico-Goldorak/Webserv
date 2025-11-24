@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/24 14:54:41 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/24 15:35:24 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -39,7 +39,7 @@ void Config::parseConfig(const std::string filename)
 
 	std::vector<std::string> tokens = tokenization(content);
 	size_t pos = 0;
-
+	
 	while (pos < tokens.size()) {
 		if (tokens[pos] == "server") {
 			_servers.push_back(parseBlock(tokens, pos));
@@ -87,7 +87,6 @@ std::vector<std::string> Config::tokenization(const std::string &content) {
 				tokens.push_back(token);
 		}
 	}
-
 	return tokens;
 }
 
@@ -101,11 +100,11 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 
 	if (pos == tokens.size() || tokens[pos] != "{")
 		throw std::runtime_error("Expected '{' after block name " + block.name);
-
+	
 	++pos;
 	while (pos < tokens.size() && tokens[pos] != "}") 
 	{
-		if (tokens[pos] == "location" ) // || tokens[pos] == "server"
+		if (tokens[pos] == "location" )
 			block.locations.push_back(parseBlock(tokens, pos));
 		else 
 			block.keys.push_back(parseKeys(tokens, pos));
