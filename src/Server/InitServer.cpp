@@ -6,29 +6,36 @@
 /*   By: gmiorcec <gmiorcec@student.s19.be>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/22 09:48:26 by gmiorcec          #+#    #+#             */
-/*   Updated: 2025/11/13 21:26:00 by gmiorcec         ###   ########.fr       */
+/*   Updated: 2025/11/23 21:26:00 by gmiorcec         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../../inc/Server/TCPserver.hpp"
 #include <arpa/inet.h>
 #include <cstring>
-#include <map>
 #include <stdexcept>
 #include <unistd.h>
 
 TCPserver::TCPserver(const Config &cfg)
     : _config(cfg) {
-  initListeners();
-  createListeningSockets();
 }
+
 TCPserver::~TCPserver() {
   closeAllSockets();
 }
 
-const std::vector<int> &TCPserver::getListenFds() const {
-  return _listenFds;
+void TCPserver::init() {
+  try {
+    initListeners();
+    createListeningSockets();
+  } catch (...) {
+    throw;
+  }
 }
+
+// const std::vector<int> &TCPserver::getListenFds() const {
+//   return _listenFds;
+// }
 
 const std::vector<Listener> &TCPserver::getListeners() const {
   return _listeners;
@@ -68,14 +75,20 @@ void TCPserver::initListeners() {
       throw std::runtime_error("Top-level block is not 'server'");
     }
 
-    // std::vector<string> hosts = getStringValues(srvBlock, "host", "");
-    std::vector<std::string> hosts = srvBlock._hosts;
+    // TODO: Pick one of 2 below (depends on Nico implementation)
+    //  std::vector<string> hosts = getStringValues(srvBlock, "host", "");
+    //  -------- OR --------------
+    //  std::vector<std::string> hosts = srvBlock._hosts;
+    std::vector<std::string> hosts(1, "127.0.0.1"); // temp
 
-    // std::vector<int> ports = getIntValues(srvBlock, "listen");
-    // if (ports.empty()) {
-    //   throw std::runtime_error("Server block missing 'listen' directive");
-    // }
-    std::vector<int> ports = srvBlock._listeningPorts;
+    // TODO: Pick one of 2 below (depends on Nico implementation)
+    //  std::vector<int> ports = getIntValues(srvBlock, "listen");
+    //  if (ports.empty()) {
+    //    throw std::runtime_error("Server block missing 'listen' directive");
+    //  }
+    //  -------- OR --------------
+    //  std::vector<int> ports = srvBlock._listeningPorts;
+    std::vector<int> ports(1, 8080); // temp
 
     // Check if "host:port" is allready in map. If yes, append to key's server list. Otherways, create mapping
     for (size_t h = 0; h < hosts.size(); ++h) {
@@ -100,12 +113,8 @@ void TCPserver::initListeners() {
       }
     }
   }
-
-  // Move listeners out of map into a vector for stable indexing
-  for (std::map<std::string, Listener>::iterator it = listenerMap.begin();
-       it != listenerMap.end(); ++it) {
+  for (std::map<std::string, Listener>::iterator it = listenerMap.begin(); it != listenerMap.end(); ++it)
     _listeners.push_back(it->second);
-  }
 }
 
 void TCPserver::closeAllSockets() {
@@ -115,58 +124,39 @@ void TCPserver::closeAllSockets() {
       _listeners[i].fd = -1;
     }
   }
-  _listenFds.clear();
 }
 
 void TCPserver::createListeningSockets() {
 
   for (size_t i = 0; i < _listeners.size(); ++i) {
+
     Listener &lst = _listeners[i];
-
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) {
-      closeAllSockets();
-      throw std::runtime_error("socket() failed for listener");
-    }
-
     int opt = 1;
-    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0) {
-      closeAllSockets();
-      throw std::runtime_error("setsockopt(SO_REUSEADDR) failed");
-    }
-
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in addr;
     std::memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons(lst.port);
 
+    if (fd < 0)
+      throw std::runtime_error("socket() failed for listener");
+    if (setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+      throw std::runtime_error("setsockopt(SO_REUSEADDR) failed");
     if (lst.host.empty())
       addr.sin_addr.s_addr = htonl(INADDR_ANY);
     else {
       in_addr_t ip = inet_addr(lst.host.c_str());
-      if (ip == INADDR_NONE) {
-        closeAllSockets();
+      if (ip == INADDR_NONE)
         throw std::runtime_error("Invalid IP address in host: " + lst.host);
-      }
       addr.sin_addr.s_addr = ip;
     }
-
-    if (bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) < 0) {
-      closeAllSockets();
+    if (bind(fd, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) < 0)
       throw std::runtime_error("bind() failed on " + lst.host + ":" + intToStr(lst.port));
-    }
-
-    if (listen(fd, SOMAXCONN) < 0) {
-      closeAllSockets();
+    if (listen(fd, SOMAXCONN) < 0)
       throw std::runtime_error("listen() failed on " + lst.host + ":" + intToStr(lst.port));
-    }
-
-    if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0) {
-      closeAllSockets();
+    if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0)
       throw std::runtime_error("fcntl(O_NONBLOCK) failed on listening socket");
-    }
 
     lst.fd = fd;
-    _listenFds.push_back(fd);
   }
 }

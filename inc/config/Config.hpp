@@ -24,7 +24,7 @@
 
 #define DEFAULT_CONFIG_PATH "./config/config.conf"
 
-struct keys {
+struct key {
   std::string name;
   std::vector<std::string> values;
 };
@@ -34,7 +34,7 @@ struct keys {
 struct Block {
   std::string name;               // "server" or "location"
   std::vector<std::string> paths; // e.g. "/" for location / { ... }
-  std::vector<keys> keys;         // directives like listen, host, root...
+  std::vector<key> keys;          // directives like listen, host, root...
   std::vector<Block> location;    // changed to location for easier readability (no other possibility anyways)
   // To populate
   std::vector<int> _listeningPorts;
@@ -62,7 +62,7 @@ private:
 
   std::vector<std::string> tokenization(const std::string &content);
   Block parseBlock(std::vector<std::string> &tokens, size_t &pos); // modified logic - block.child.pushback of a server token is not acceptable in config file (nested server should not work) + modified .child to .location for readability
-  keys parseKeys(std::vector<std::string> &tokens, size_t &pos);
+  key parseKeys(std::vector<std::string> &tokens, size_t &pos);
 };
 
 #endif

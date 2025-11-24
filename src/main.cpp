@@ -25,11 +25,20 @@ int main(int argc, char const *argv[]) {
   }
 
   try {
+    // Nico TODO: Bug in parseKeys()
     Config config(config_path);
-    TCPserver server(config); // parses config, builds listeners, creates sockets
+    TCPserver server(config);
 
-    // Later: pass server.getListenFds() to your teammate’s event loop
-    // For now, maybe just print which ports/hosts you’re listening on.
+    server.init();
+    // Gab TODO: Focus on .run(), add up to TCPserver or create your own class (TCPserver prefered)
+    server.run();
+
+    const std::vector<Listener> &listeners = server.getListeners();
+    for (size_t i = 0; i < listeners.size(); ++i) {
+      std::cout << "Listening on host='" << listeners[i].host
+                << "' port=" << listeners[i].port
+                << " fd=" << listeners[i].fd << std::endl;
+    }
   } catch (const std::exception &e) {
     std::cerr << "Fatal error: " << e.what() << std::endl;
     return 1;

@@ -14,6 +14,7 @@
 #define __TCPSERVER_HPP__
 
 #include <fcntl.h>
+#include <map>
 #include <netinet/in.h>
 #include <sys/select.h>
 #include <sys/socket.h>
@@ -27,27 +28,49 @@ struct Listener {
   std::vector<const Block *> servers; // pointers to respective server blocks who are using this listener
 };
 
+// TCP connexion (browser)
+struct Client {
+  int fd;
+  std::string recvBuffer;   // raw bytes received but not yet processed
+  std::string sendBuffer;   // bytes waiting to be sent
+  bool wantRead;            // waiting on response signal
+  bool wantWrite;           // waiting on request signal
+  const Block *serverBlock; // which server this TCP connexion is attached to
+};
+
 class TCPserver {
 public:
   TCPserver(const Config &cfg);
   ~TCPserver();
 
   const std::vector<int> &getListenFds() const;
+  const std::vector<int> &getclientFds() const;
   const std::vector<Listener> &getListeners() const;
+
+  void init();
+  void run();
 
 private:
   const Config &_config;
   std::vector<Listener> _listeners;
-  std::vector<int> _listenFds;
+  std::map<int, Client> _clients; // fd, client
 
-  void initListeners(); // build _listeners from Config::_servers. Assumes srvBlock._hosts and srvBlock._listeningPorts are within Block.
-  void createListeningSockets();
+  // Listener (Server) stuff -> init ()
+  void initListeners();          // maps out port:host listeners for server
+  void createListeningSockets(); // inits sockets for each port:host
   void closeAllSockets();
+
+  // Client (browser) <--TCP connexion--> Server stuff -> run()
+  void init_pollfds(std::vector<struct pollfd> &pfds);
+  void acceptNewClient(int listenFd);
+  void ReadfromClient(Client &client);
+  void WritetoClient(Client &client);
+  void closeClientConnexion(int fd);
 };
 
 // Helpers to navigate key/value pairs
-const keys *findKey(const Block &block, const std::string &name);                   // TODO:
-std::vector<const keys *> findAllKeys(const Block &block, const std::string &name); // TODO:
+const key *findKey(const Block &block, const std::string &name);                   // TODO:
+std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
 std::string getStringValues(const Block &block, const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
 

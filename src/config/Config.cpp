@@ -95,8 +95,9 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
   while (pos < tokens.size() && tokens[pos] != "}") {
     if (tokens[pos] == "location") // removed '|| tokens[pos] == "server"'
       block.location.push_back(parseBlock(tokens, pos));
-    else
+    else {
       block.keys.push_back(parseKeys(tokens, pos));
+    }
   }
 
   if (pos == tokens.size() || tokens[pos] != "}")
@@ -106,21 +107,24 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
   return block;
 }
 
-keys Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
-  keys keys;
+key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
+  key keys;
 
   keys.name = tokens[pos++];
 
   while (pos < tokens.size() && tokens[pos] != ";") {
+    // const std::string &value = tokens[pos];
     if (keys.name == "listen")
+      // I messed up this funciton, sorry '-_-
       // Nico TODO: Check if we have multiple ports to listen to (listen may contain several ports)
       // Nico TODO: Can you make _hosts and _listeningPorts stored within the "Block" struct instead of "Config" (easier to access and setup listener that way)
+      // Nico TODO: fix logic to store key:value(s) correctly
       _listeningPorts.push_back(strToInt(tokens[pos]));
     else if (keys.name == "host")
       _hosts.push_back(tokens[pos]);
-    else if (keys.name == "")
-
-      keys.values.push_back(tokens[pos++]);
+    else
+      continue;
+    keys.values.push_back(tokens[pos++]);
   }
 
   if (pos == tokens.size() || tokens[pos] != ";")
