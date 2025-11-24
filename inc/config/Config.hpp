@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:08 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/13 14:29:10 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/24 14:30:12 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -24,7 +24,7 @@
 
 #define DEFAULT_CONFIG_PATH "./config/config.conf"
 
-struct keys
+struct key
 {
 	std::string name;
 	std::vector<std::string> values;
@@ -34,8 +34,8 @@ struct Block
 {
 	std::string name;
 	std::vector<std::string> paths;
-	std::vector<keys> keys;
-	std::vector<Block> childs;
+	std::vector<key> keys;
+	std::vector<Block> locations;
 };
 
 class Config
@@ -47,7 +47,7 @@ class Config
 		std::vector<int> getListeningPorts() const;
 		std::vector<std::string> getHost() const;
 		std::vector<Block> getServer() const;
-		
+		void debugPrintConfig() const;
 	private:
 			std::vector<Block> _servers;
 			std::vector<int> _listeningPorts;
@@ -60,7 +60,7 @@ class Config
 			
 			std::vector<std::string> tokenization(const std::string &content);
 			Block parseBlock(std::vector<std::string> &tokens, size_t &pos);
-			keys parseKeys(std::vector<std::string> &tokens, size_t &pos);
+			key parseKeys(std::vector<std::string> &tokens, size_t &pos);
 };
 
 

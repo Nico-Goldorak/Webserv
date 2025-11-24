@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/13 18:35:43 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/24 14:54:41 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -105,8 +105,8 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 	++pos;
 	while (pos < tokens.size() && tokens[pos] != "}") 
 	{
-		if (tokens[pos] == "location" || tokens[pos] == "server")
-			block.childs.push_back(parseBlock(tokens, pos));
+		if (tokens[pos] == "location" ) // || tokens[pos] == "server"
+			block.locations.push_back(parseBlock(tokens, pos));
 		else 
 			block.keys.push_back(parseKeys(tokens, pos));
 	}
@@ -118,19 +118,17 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 	return block;
 }
 
-keys Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
-	keys keys;
+key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
+	key keys;
 
 	keys.name = tokens[pos++];
-
 	while (pos < tokens.size() && tokens[pos] != ";")
 	{
 		if(keys.name == "listen")
 			_listeningPorts.push_back(strToInt(tokens[pos]));
 		else if(keys.name == "host")
 			_hosts.push_back(tokens[pos]);
-		else if(keys.name == "")
-			
+		
 		keys.values.push_back(tokens[pos++]);
 	}
 		
@@ -139,4 +137,47 @@ keys Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
 
 	++pos;
 	return keys;
+}
+
+static std::string indentString(int indent) {
+    std::string s;
+    for (int i = 0; i < indent; i++)
+        s += "\t";
+    return s;
+}
+
+static void printBlock(const Block &block, int indent = 0) {
+    std::string tab = indentString(indent);
+
+    std::cout << tab << "Block: " << block.name << std::endl;
+
+    if (!block.paths.empty()) {
+        std::cout << tab << "Paths: ";
+        for (size_t i = 0; i < block.paths.size(); i++) {
+            std::cout << block.paths[i] << " ";
+        }
+        std::cout << std::endl;
+    }
+
+    for (size_t i = 0; i < block.keys.size(); i++) {
+        const key &k = block.keys[i];
+
+        std::cout << tab << "Key: " << k.name << " = ";
+
+        for (size_t j = 0; j < k.values.size(); j++) {
+            std::cout << k.values[j] << " ";
+        }
+        std::cout << std::endl;
+    }
+
+    for (size_t i = 0; i < block.locations.size(); i++) {
+        printBlock(block.locations[i], indent + 1);
+    }
+}
+
+
+void Config::debugPrintConfig() const {
+    for (size_t i = 0; i < _servers.size(); i++) {
+        printBlock(_servers[i], 0);
+    }
 }
