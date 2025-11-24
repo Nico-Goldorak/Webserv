@@ -49,6 +49,7 @@ public:
   std::vector<int> getListeningPorts() const;
   std::vector<std::string> getHost() const;
   const std::vector<Block> &getServer() const; // changed to '&' so Listener struct can point to respective blocks.
+  void debugPrintConfig() const;
 
 private:
   std::vector<Block> _servers;

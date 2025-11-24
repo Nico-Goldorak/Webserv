@@ -27,6 +27,7 @@ int main(int argc, char const *argv[]) {
   try {
     // Nico TODO: Bug in parseKeys()
     Config config(config_path);
+    config.debugPrintConfig();
     TCPserver server(config);
 
     server.init();

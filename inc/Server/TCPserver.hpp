@@ -43,8 +43,6 @@ public:
   TCPserver(const Config &cfg);
   ~TCPserver();
 
-  const std::vector<int> &getListenFds() const;
-  const std::vector<int> &getclientFds() const;
   const std::vector<Listener> &getListeners() const;
 
   void init();
@@ -71,7 +69,7 @@ private:
 // Helpers to navigate key/value pairs
 const key *findKey(const Block &block, const std::string &name);                   // TODO:
 std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
-std::string getStringValues(const Block &block, const std::string &name);
+std::vector<std::string> getStringValues(const Block &block, const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
 
 #endif

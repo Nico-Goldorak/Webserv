@@ -41,14 +41,18 @@ const std::vector<Listener> &TCPserver::getListeners() const {
   return _listeners;
 }
 
-std::string getStringValues(const Block &block, const std::string &name) {
+std::vector<std::string> getStringValues(const Block &block, const std::string &name) {
   std::vector<std::string> result;
   for (size_t i = 0; i < block.keys.size(); ++i) {
     if (block.keys[i].name == name && !block.keys[i].values.empty()) {
-      return block.keys[i].values[0];
+      for (size_t j = 0; j < block.keys[i].values.size(); ++j)
+        result.push_back(block.keys[i].values[j]);
     }
   }
-  throw std::runtime_error("string value for key " + name + " not found");
+  if (result.empty()) {
+    throw std::runtime_error("string value for key " + name + " not found");
+  }
+  return result;
 }
 
 std::vector<int> getIntValues(const Block &block, const std::string &name) {
@@ -75,20 +79,10 @@ void TCPserver::initListeners() {
       throw std::runtime_error("Top-level block is not 'server'");
     }
 
-    // TODO: Pick one of 2 below (depends on Nico implementation)
-    //  std::vector<string> hosts = getStringValues(srvBlock, "host", "");
-    //  -------- OR --------------
-    //  std::vector<std::string> hosts = srvBlock._hosts;
-    std::vector<std::string> hosts(1, "127.0.0.1"); // temp
+    std::vector<std::string> hosts = getStringValues(srvBlock, "host");
+    // TODO: enhance error handling logic within getStringValues
 
-    // TODO: Pick one of 2 below (depends on Nico implementation)
-    //  std::vector<int> ports = getIntValues(srvBlock, "listen");
-    //  if (ports.empty()) {
-    //    throw std::runtime_error("Server block missing 'listen' directive");
-    //  }
-    //  -------- OR --------------
-    //  std::vector<int> ports = srvBlock._listeningPorts;
-    std::vector<int> ports(1, 8080); // temp
+    std::vector<int> ports = getIntValues(srvBlock, "listen");
 
     // Check if "host:port" is allready in map. If yes, append to key's server list. Otherways, create mapping
     for (size_t h = 0; h < hosts.size(); ++h) {
