@@ -32,7 +32,6 @@ int main(int argc, char const *argv[]) {
 
     server.init();
     // Gab TODO: Focus on .run(), add up to TCPserver or create your own class (TCPserver prefered)
-    server.run();
 
     const std::vector<Listener> &listeners = server.getListeners();
     for (size_t i = 0; i < listeners.size(); ++i) {
@@ -40,6 +39,7 @@ int main(int argc, char const *argv[]) {
                 << "' port=" << listeners[i].port
                 << " fd=" << listeners[i].fd << std::endl;
     }
+    server.run();
   } catch (const std::exception &e) {
     std::cerr << "Fatal error: " << e.what() << std::endl;
     return 1;

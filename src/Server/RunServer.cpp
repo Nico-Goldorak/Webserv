@@ -23,15 +23,15 @@ void TCPserver::run() {
         continue; // if pfds[i].fd not found in clients, jump to next iteration of i
 
       // Check for end of client life, if EOL: clean up
-      Client &client = it->second;
       if (pfds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) {
         closeClientConnexion(fd);
         continue;
       }
-      if (pfds[i].revents & POLLIN)
-        ReadfromClient(client); // Gab TODO: Start implementing recv logic here
-      if (pfds[i].revents & POLLOUT)
-        WritetoClient(client); // Gab TODO: Start implementing send logic here
+      // Client &client = it->second;
+      // if (pfds[i].revents & POLLIN)
+      //   ReadfromClient(client); // Gab TODO: Start implementing recv logic here
+      // if (pfds[i].revents & POLLOUT)
+      //   WritetoClient(client); // Gab TODO: Start implementing send logic here
     }
   }
 }

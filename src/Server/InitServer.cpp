@@ -64,7 +64,9 @@ std::vector<int> getIntValues(const Block &block, const std::string &name) {
       }
     }
   }
-  throw std::runtime_error("int value for key " + name + " not found");
+  if (result.empty())
+    throw std::runtime_error("int value for key " + name + " not found");
+  return result;
 }
 
 void TCPserver::initListeners() {
