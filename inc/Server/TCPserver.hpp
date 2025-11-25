@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   TCPserver.hpp                                      :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
+/*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/13 16:06:52 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/25 14:06:52 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,13 +21,7 @@
 
 #include "../config/Config.hpp"
 
-struct Listener {
-  int fd;
-  std::string host;
-  int port;
-  std::vector<const Block *> servers; // pointers to respective server blocks who are using this listener
-};
-
+/*
 // TCP connexion (browser)
 struct Client {
   int fd;
@@ -36,6 +30,55 @@ struct Client {
   bool wantRead;            // waiting on response signal
   bool wantWrite;           // waiting on request signal
   const Block *serverBlock; // which server this TCP connexion is attached to
+};
+*/
+
+struct Listener {
+  int fd;
+  std::string host;
+  int port;
+  std::vector<const Block *> servers; // pointers to respective server blocks who are using this listener
+};
+
+
+struct HttpRequest {
+    std::string method;  //GET/POST/DELETE
+    std::string target;  //URL demandée par le client
+    std::string version; // souvent: HTTP/1.1
+
+    std::map<std::string, std::string> headers; //dictionnaire de headers
+    std::string body; //surtout utile pr POST
+
+    bool headersComplete; //devient true quand "\r\n\r\n"
+    bool bodyComplete; //devient true si bodyReceived == bodyExpected
+};
+
+enum ClientState {
+    READ_REQUEST,
+    PARSE_REQUEST,
+    HANDLE_REQUEST,
+    SEND_RESPONSE,
+    CLOSE_CONNECTION
+};
+
+struct Client {
+    int fd;
+    std::string recvBuffer;  // raw bytes received but not yet processed
+    std::string sendBuffer;  // bytes waiting to be sent
+    bool wantRead;           // waiting on response signal
+    bool wantWrite;          // waiting on request signal
+    const Block *serverBlock;    // determined by host:port at first request
+	bool keepAlive;
+
+	//rajout gab
+    const Block *locationBlock;  // determined after parsing the request path
+    HttpRequest request;          // parsed request data
+
+ 	// HttpResponse response; ???
+
+    ClientState state;       //enum
+    size_t bodyExpected;     // Content-Length
+    size_t bodyReceived;     // to track when body is complete
 };
 
 class TCPserver {
