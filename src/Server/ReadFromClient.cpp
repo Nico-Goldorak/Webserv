@@ -35,7 +35,7 @@ void TCPserver::parseRequestLineAndHeaders(Client &client, const std::string &he
 
             if (key == "Content-Length")
             {
-                client.bodyExpected = atoi(value.c_str());
+                client.bodyExpected = atoi(value.c_str()); //atoi pas autorisé, mettre ft_atoi
             }
         }
     }
@@ -102,7 +102,7 @@ void TCPserver::ReadfromClient(Client &client)
 		{
 			client.request.bodyComplete = true;
 
-			// BODY COMPLET → ON PEUT TRAITER LA REQUETE
+			// body complet -> faut traiter requete
 			client.state = HANDLE_REQUEST;
 			client.wantRead = false;
 			return;
