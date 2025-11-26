@@ -86,6 +86,15 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.wantRead = true;
     c.wantWrite = false;
     c.serverBlock = NULL; // TODO: find which Listener (server) this belongs to
+	c.keepAlive = false;
+
+	//rajout gab
+	c.locationBlock = NULL; //update apres parsing requete
+	c.state = READ_REQUEST; //1e stade Enum
+	c.bodyExpected = 0; //stock la valeur de Content-Length
+	c.bodyReceived = 0; //mise à jour au fur et à mesure des recv()
+	c.request.bodyComplete = false;
+	c.request.headersComplete = false;
 
     _clients[clientFd] = c;
   }
