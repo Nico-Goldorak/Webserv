@@ -21,6 +21,7 @@
 
 #include "../config/Config.hpp"
 
+// Server host:port entries
 struct Listener {
   int fd;
   std::string host;
