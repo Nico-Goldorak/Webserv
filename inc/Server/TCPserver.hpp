@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/25 14:06:52 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/11/25 23:28:55 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,6 +18,8 @@
 #include <netinet/in.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <unistd.h>
+#include <cstdlib>
 
 #include "../config/Config.hpp"
 
@@ -46,7 +48,7 @@ struct HttpRequest {
     std::string target;  //URL demandée par le client
     std::string version; // souvent: HTTP/1.1
 
-    std::map<std::string, std::string> headers; //dictionnaire de headers
+    std::map<std::string, std::string> headers; //dictionnaire de headers (par ex. `Host: localhost:8080`)
     std::string body; //surtout utile pr POST
 
     bool headersComplete; //devient true quand "\r\n\r\n"
@@ -67,11 +69,11 @@ struct Client {
     std::string sendBuffer;  // bytes waiting to be sent
     bool wantRead;           // waiting on response signal
     bool wantWrite;          // waiting on request signal
-    const Block *serverBlock;    // determined by host:port at first request
+    const Block *serverBlock;    // determined by 'host: port' at first request (== les règles globales du site auquel ce client appartient)
 	bool keepAlive;
 
 	//rajout gab
-    const Block *locationBlock;  // determined after parsing the request path
+    const Block *locationBlock;  // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
     HttpRequest request;          // parsed request data
 
  	// HttpResponse response; ???
@@ -104,6 +106,7 @@ private:
   // Client (browser) <--TCP connexion--> Server stuff -> run()
   void init_pollfds(std::vector<struct pollfd> &pfds);
   void acceptNewClient(int listenFd);
+  void parseRequestLineAndHeaders(Client &client, const std::string &headersPart);
   void ReadfromClient(Client &client);
   void WritetoClient(Client &client);
   void closeClientConnexion(int fd);
