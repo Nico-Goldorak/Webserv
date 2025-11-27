@@ -17,12 +17,16 @@
 #include <fcntl.h>
 #include <map>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sstream>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/types.h> // for pid_t
 #include <unistd.h>
 
 #include "../config/Config.hpp"
+
+class CGI;
 
 // Server host:port entries
 struct Listener {
@@ -31,16 +35,6 @@ struct Listener {
   int port;
   std::vector<const Block *> servers; // pointers to respective server blocks who are using this listener
 };
-
-// TCP connexion (browser)
-// struct Client {
-//   int fd;
-//   std::string recvBuffer;   // raw bytes received but not yet processed
-//   std::string sendBuffer;   // bytes waiting to be sent
-//   bool wantRead;            // waiting on response signal
-//   bool wantWrite;           // waiting on request signal
-// };
-// */
 
 struct HttpRequest {
   std::string method;  // GET/POST/DELETE
@@ -64,18 +58,18 @@ enum ClientState {
 
 struct Client {
   int fd;
-  std::string recvBuffer;   // raw bytes received but not yet processed
-  std::string sendBuffer;   // bytes waiting to be sent
-  bool wantRead;            // waiting on response signal
-  bool wantWrite;           // waiting on request signal
-  const Block *serverBlock; // determined by 'host: port' at first request (== les règles globales du site auquel ce client appartient)
+  std::string recvBuffer;
+  std::string sendBuffer;
+  bool wantRead;
+  bool wantWrite;
+  const Block *serverBlock;
   bool keepAlive;
 
   // rajout gab
   const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
   HttpRequest request;        // parsed request data
 
-  // HttpResponse response; ???
+  // HttpResponse response; ??? -> teammate's responsibility
 
   ClientState state;   // enum
   size_t bodyExpected; // Content-Length
@@ -92,10 +86,23 @@ public:
   void init();
   void run();
 
+  void startCgiForClient(Client &client,
+                         const std::string &interpreterPath,
+                         const std::string &scriptPath,
+                         const std::string &queryString);
+  bool isCgiFinishedForClient(const Client &client) const;
+  std::string getCgiOutputForClient(const Client &client);
+
 private:
   const Config &_config;
   std::vector<Listener> _listeners;
   std::map<int, Client> _clients; // fd, client
+  std::map<int, CGI *> _cgis;     // key: CGI stdout fd
+
+  CGI *findCgiByFd(int fd);
+  const CGI *findCgiByFd(int fd) const;
+  void cleanupCgiForClient(const Client &client);
+  void handleCgiIo(int fd, short revents);
 
   // Listener (Server) stuff -> init ()
   void initListeners();          // maps out port:host listeners for server
