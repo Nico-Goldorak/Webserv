@@ -13,29 +13,22 @@
 #ifndef __TCPSERVER_HPP__
 #define __TCPSERVER_HPP__
 
+#include <cstdlib>
 #include <fcntl.h>
 #include <map>
 #include <netinet/in.h>
+#include <poll.h>
+#include <sstream>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/types.h> // for pid_t
 #include <unistd.h>
-#include <cstdlib>
-#include <sstream>
 
 #include "../config/Config.hpp"
 
-/*
-// TCP connexion (browser)
-struct Client {
-  int fd;
-  std::string recvBuffer;   // raw bytes received but not yet processed
-  std::string sendBuffer;   // bytes waiting to be sent
-  bool wantRead;            // waiting on response signal
-  bool wantWrite;           // waiting on request signal
-  const Block *serverBlock; // which server this TCP connexion is attached to
-};
-*/
+class CGI;
 
+// Server host:port entries
 struct Listener {
   int fd;
   std::string host;
@@ -44,43 +37,43 @@ struct Listener {
 };
 
 struct HttpRequest {
-    std::string method;  //GET/POST/DELETE
-    std::string target;  //URL demandée par le client
-    std::string version; // souvent: HTTP/1.1
+  std::string method;  // GET/POST/DELETE
+  std::string target;  // URL demandée par le client
+  std::string version; // souvent: HTTP/1.1
 
-    std::map<std::string, std::string> headers; //dictionnaire de headers (par ex. `Host: localhost:8080`)
-    std::string body; //surtout utile pr POST
+  std::map<std::string, std::string> headers; // dictionnaire de headers (par ex. `Host: localhost:8080`)
+  std::string body;                           // surtout utile pr POST
 
-    bool headersComplete; //devient true quand "\r\n\r\n"
-    bool bodyComplete; //devient true si bodyReceived == bodyExpected
+  bool headersComplete; // devient true quand "\r\n\r\n"
+  bool bodyComplete;    // devient true si bodyReceived == bodyExpected
 };
 
 enum ClientState {
-    READ_REQUEST,
-    PARSE_REQUEST,
-    HANDLE_REQUEST,
-    SEND_RESPONSE,
-    CLOSE_CONNECTION
+  READ_REQUEST,
+  PARSE_REQUEST,
+  HANDLE_REQUEST,
+  SEND_RESPONSE,
+  CLOSE_CONNECTION
 };
 
 struct Client {
-    int fd;
-    std::string recvBuffer;  // raw bytes received but not yet processed
-    std::string sendBuffer;  // bytes waiting to be sent
-    bool wantRead;           // waiting on response signal
-    bool wantWrite;          // waiting on request signal
-    const Block *serverBlock;    // determined by 'host: port' at first request (== les règles globales du site auquel ce client appartient)
-	bool keepAlive;
+  int fd;
+  std::string recvBuffer;
+  std::string sendBuffer;
+  bool wantRead;
+  bool wantWrite;
+  const Block *serverBlock;
+  bool keepAlive;
 
-	//rajout gab
-    const Block *locationBlock;  // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
-    HttpRequest request;          // parsed request data
+  // rajout gab
+  const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
+  HttpRequest request;        // parsed request data
 
- 	// HttpResponse response; ???
+  // HttpResponse response; ??? -> teammate's responsibility
 
-    ClientState state;       //enum
-    size_t bodyExpected;     // Content-Length
-    size_t bodyReceived;     // to track when body is complete
+  ClientState state;   // enum
+  size_t bodyExpected; // Content-Length
+  size_t bodyReceived; // to track when body is complete
 };
 
 class TCPserver {
@@ -93,10 +86,23 @@ public:
   void init();
   void run();
 
+  void startCgiForClient(Client &client,
+                         const std::string &interpreterPath,
+                         const std::string &scriptPath,
+                         const std::string &queryString);
+  bool isCgiFinishedForClient(const Client &client) const;
+  std::string getCgiOutputForClient(const Client &client);
+
 private:
   const Config &_config;
   std::vector<Listener> _listeners;
   std::map<int, Client> _clients; // fd, client
+  std::map<int, CGI *> _cgis;     // key: CGI stdout fd
+
+  CGI *findCgiByFd(int fd);
+  const CGI *findCgiByFd(int fd) const;
+  void cleanupCgiForClient(const Client &client);
+  void handleCgiIo(int fd, short revents);
 
   // Listener (Server) stuff -> init ()
   void initListeners();          // maps out port:host listeners for server
