@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigChecks.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
+/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/13 11:45:25 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/24 18:05:08 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -22,6 +22,68 @@ bool Config::isConfigFileValid(const std::string filename)
 	}
 	return false;
 }
+
+void Config::checkSemicolons(const std::string &content)
+{
+	std::istringstream is(content);
+	std::string line;
+
+	int lineNumber = 0;
+
+	while (getline(is, line)){
+		lineNumber++;
+		
+		size_t hashPos = line.find('#');
+        if (hashPos != std::string::npos)
+            line = line.substr(0, hashPos);
+
+		size_t start = line.find_first_not_of(" \t\n\r");
+    	if (start == std::string::npos) {
+			line.clear();
+			continue;;
+		}
+		
+		size_t end = line.find_last_not_of(" \t\n\r");
+		line.erase(end + 1);
+		line.erase(0, start);
+		
+		if (line[line.size() - 1] == '{' || line[line.size() -1] == '}') 
+            continue;
+
+        if (line[line.size() - 1] != ';')
+        {
+            throw std::runtime_error("Missing semicolon ';' at line " + intToStr(lineNumber) +
+                ": \"" + line + "\""
+            );
+        }
+		
+	}
+}
+
+void Config::checkBrackets(const std::string &content)
+{
+    int count = 0;
+
+    for (size_t i = 0; i < content.size(); ++i)
+    {
+        char c = content[i];
+        if (c == '#')
+		{
+            while (i < content.size() && content[i] != '\n')
+                ++i;
+            continue;
+		}
+        if (c == '{')
+            count++;
+        else if (c == '}')
+            count--;
+        if (count < 0)
+            throw std::runtime_error("Unexpected '}' (closing bracket without matching opening bracket)");
+    }
+    if (count > 0)
+        throw std::runtime_error("Missing '}' closing brackets");
+}
+
 
 void Config::checkDuplicatePort(const std::vector<int> &_listeningPorts)
 {

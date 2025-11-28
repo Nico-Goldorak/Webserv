@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Config.hpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
+/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:08 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/24 14:30:12 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/24 17:57:40 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,7 +57,9 @@ class Config
 			
 			bool isConfigFileValid(const std::string filename);
 			void checkDuplicatePort(const std::vector<int> &_listeningPorts);
-			
+			void checkBrackets(const std::string &content);
+			void checkSemicolons(const std::string &content);
+
 			std::vector<std::string> tokenization(const std::string &content);
 			Block parseBlock(std::vector<std::string> &tokens, size_t &pos);
 			key parseKeys(std::vector<std::string> &tokens, size_t &pos);

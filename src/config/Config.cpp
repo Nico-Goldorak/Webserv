@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Config.cpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
+/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/24 15:35:24 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/11/24 17:57:45 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -36,7 +36,10 @@ void Config::parseConfig(const std::string filename)
 	buffer << file.rdbuf();
 	std::string content = buffer.str();
 	file.close();
-
+	
+	checkBrackets(content);
+	checkSemicolons(content);
+	
 	std::vector<std::string> tokens = tokenization(content);
 	size_t pos = 0;
 	
@@ -47,7 +50,6 @@ void Config::parseConfig(const std::string filename)
 			throw std::runtime_error("Unexpected token: " + tokens[pos]);
 		}
 	}
-	//checkDuplicatePort(_listeningPorts);
 }
 
 
@@ -104,8 +106,10 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 	++pos;
 	while (pos < tokens.size() && tokens[pos] != "}") 
 	{
-		if (tokens[pos] == "location" )
+		if (tokens[pos] == "location" && block.name == "server")
 			block.locations.push_back(parseBlock(tokens, pos));
+		else if (tokens[pos] == "location" && block.name != "server")
+			throw std::runtime_error("Location {} need to be inside a server{} and not " + block.name + " {}");
 		else 
 			block.keys.push_back(parseKeys(tokens, pos));
 	}
