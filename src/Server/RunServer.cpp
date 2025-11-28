@@ -113,6 +113,7 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.bodyReceived = 0;     // mise à jour au fur et à mesure des recv()
     c.request.bodyComplete = false;
     c.request.headersComplete = false;
+    c.listenerFd = listenFd;
 
     _clients[clientFd] = c;
   }
