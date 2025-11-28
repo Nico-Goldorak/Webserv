@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/26 16:17:13 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/11/28 14:22:40 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -68,12 +68,12 @@ struct Client {
   // rajout gab
   const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
   HttpRequest request;        // parsed request data
-
-  // HttpResponse response; ??? -> teammate's responsibility
-
   ClientState state;   // enum
   size_t bodyExpected; // Content-Length
   size_t bodyReceived; // to track when body is complete
+  int listenerFd; // fd du listener qui a accepté ce client
+  
+  // HttpResponse response; ??? -> teammate's responsibility
 };
 
 class TCPserver {
