@@ -30,14 +30,15 @@ const Block* TCPserver::chooseServerBlock(Client &client)
 	if (it != client.request.headers.end())
 	{
 		std::string hostValue = it->second; // first == 'Host' et second == par ex: 'localhost:8080'
-
-		//
+		
+		// p-e qu'il faudra enlever la partie ':8080' de la second value dictionnaire 
+		
 		const Block *srvBlock;
 		const key *k;
 		for (size_t i = 0; i < lst->servers.size(); i++)
 		{
 			srvBlock = lst->servers[i];
-			k = findKey(*srvBlock, "server_name"); // "server_name" ???
+			k = findKey(*srvBlock, "server_name");
 			if (k && !k->values.empty())
 			{
 				if (k->values[0] == hostValue)
