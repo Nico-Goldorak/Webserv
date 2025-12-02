@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:08 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/24 17:57:40 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/02 10:06:25 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <set>
 
 #include "../../inc/utils/utils.hpp"
 
@@ -56,6 +57,7 @@ class Config
 			void parseConfig(const std::string filename);
 			
 			bool isConfigFileValid(const std::string filename);
+			bool isValidDirectiveName(const std::string &s);
 			void checkDuplicatePort(const std::vector<int> &_listeningPorts);
 			void checkBrackets(const std::string &content);
 			void checkSemicolons(const std::string &content);

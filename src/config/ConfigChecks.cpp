@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/24 18:05:08 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/02 10:15:26 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,6 +21,18 @@ bool Config::isConfigFileValid(const std::string filename)
 			return true;
 	}
 	return false;
+}
+
+bool Config::isValidDirectiveName(const std::string &s) {
+	static std::set<std::string> allowed;
+	allowed.insert("listen");
+	allowed.insert("host");
+	allowed.insert("server_name");
+	allowed.insert("root");
+	allowed.insert("index");
+	allowed.insert("methods");
+	allowed.insert("allowed_size");
+    return allowed.count(s) > 0;
 }
 
 void Config::checkSemicolons(const std::string &content)
