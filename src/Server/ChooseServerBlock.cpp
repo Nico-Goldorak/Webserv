@@ -2,6 +2,7 @@
 #include "../../inc/Server/TCPserver.hpp"
 #include "../../inc/temp.hpp" // header miteux ?
 
+//correspond au 'site' demandé par la requete HTTP (Host: xxx) avec server_name dans config
 const Block* TCPserver::chooseServerBlock(Client &client)
 {
 	// retrouver le listener correspondant au client
