@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/02 01:08:20 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/12/03 12:38:41 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -114,6 +114,7 @@ private:
   void acceptNewClient(int listenFd);
   void parseRequestLineAndHeaders(Client &client, const std::string &headersPart);
   void ReadfromClient(Client &client);
+  const Block* chooseServerBlock(Client &client);
   const Block* findLocationBlock(const Block &serverBlock, const std::string &path);
   void WritetoClient(Client &client);
   void closeClientConnexion(int fd);
