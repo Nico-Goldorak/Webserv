@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/02 10:15:26 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/03 20:28:14 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -97,19 +97,20 @@ void Config::checkBrackets(const std::string &content)
 }
 
 
-void Config::checkDuplicatePort(const std::vector<int> &_listeningPorts)
+void Config::checkDuplicatePort(const std::vector<int> &listeningPorts)
 {
 	std::string errors;
 	int port1;
 	int port2;
-	for (size_t i = 0; i < _listeningPorts.size() - 1; i++)
+	for (size_t i = 0; i < listeningPorts.size() - 1; i++)
 	{
-		port1 = _listeningPorts[i];
-		for (size_t j = i + 1; j < _listeningPorts.size(); j++)
+		port1 = listeningPorts[i];
+		for (size_t j = i + 1; j < listeningPorts.size(); j++)
 		{
-			port2 = _listeningPorts[j];
+			port2 = listeningPorts[j];
+			std::cout << i << port1 <<" , " << j <<  port2 <<std::endl;
 			if (port1 == port2)
-				errors += intToStr(port1) + " ";
+				throw std::runtime_error("Duplicate listen directive inside the same server: " + intToStr(port1)+ intToStr(port2));
 		}
 	}
 	

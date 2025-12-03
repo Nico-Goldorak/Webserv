@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/02 11:39:09 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/03 20:27:24 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -116,9 +116,10 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 		else if (tokens[pos] == "location" && block.name != "server")
 			throw std::runtime_error("Location {} need to be inside a server{} and not " + block.name + " {}");
 		else 
-			block.keys.push_back(parseKeys(tokens, pos));
+			block.keys.push_back(parseKeys(tokens, pos, block));
 	}
-
+	if(block.name == "server")
+		checkDuplicatePort(block.listeningPorts);
 	if (pos == tokens.size() || tokens[pos] != "}")
 		throw std::runtime_error("Expected '}' to close block " + block.name);
 
@@ -126,7 +127,7 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 	return block;
 }
 
-key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
+key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos, Block &block) {
 	key keys;
 
 	keys.name = tokens[pos++];
@@ -154,7 +155,7 @@ key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
 			if (p < 1 || p > 65535)
 				throw std::runtime_error("Port out of range: " + tokens[pos]);
 
-			_listeningPorts.push_back(p);
+			block.listeningPorts.push_back(p);
 		}
 		else if(keys.name == "host")
 			_hosts.push_back(tokens[pos]);

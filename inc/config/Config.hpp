@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:08 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/02 10:06:25 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/03 20:30:20 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,6 +37,7 @@ struct Block
 	std::vector<std::string> paths;
 	std::vector<key> keys;
 	std::vector<Block> locations;
+	std::vector<int> listeningPorts;
 };
 
 class Config
@@ -49,22 +50,22 @@ class Config
 		std::vector<std::string> getHost() const;
 		std::vector<Block> getServer() const;
 		void debugPrintConfig() const;
+		
 	private:
 			std::vector<Block> _servers;
-			std::vector<int> _listeningPorts;
 			std::vector<std::string> _hosts;
 			
 			void parseConfig(const std::string filename);
 			
 			bool isConfigFileValid(const std::string filename);
 			bool isValidDirectiveName(const std::string &s);
-			void checkDuplicatePort(const std::vector<int> &_listeningPorts);
+			void checkDuplicatePort(const std::vector<int> &listeningPorts);
 			void checkBrackets(const std::string &content);
 			void checkSemicolons(const std::string &content);
 
 			std::vector<std::string> tokenization(const std::string &content);
 			Block parseBlock(std::vector<std::string> &tokens, size_t &pos);
-			key parseKeys(std::vector<std::string> &tokens, size_t &pos);
+			key parseKeys(std::vector<std::string> &tokens, size_t &pos, Block &block);
 };
 
 
