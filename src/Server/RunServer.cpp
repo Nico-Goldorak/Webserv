@@ -34,10 +34,14 @@ void TCPserver::run() {
 			Client &client = it->second; // ? pas encore regarde/compris cette ligne
 			if (revents & POLLIN)
 				ReadfromClient(client);
-			//if (client.state == HANDLE_REQUEST)
-			//	handleRequest(client);
-			// if (revents & POLLOUT)
-			//   WritetoClient(client);
+			if (client.state == HANDLE_REQUEST)
+			{
+				handleRequest(client);
+				client.state = SEND_RESPONSE;
+				client.wantWrite = true;
+			}
+			if (revents & POLLOUT)
+				WritetoClient(client);
 			continue;
 			}
 
