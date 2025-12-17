@@ -1,8 +1,13 @@
 
 #include "../../inc/Server/TCPserver.hpp"
-#include <sys/stat.h>
-#include <fstream>
+#include <sstream>
 
+std::string intToStr(int n)
+{
+    std::ostringstream oss;
+    oss << n;
+    return oss.str();
+}
 
 
 void TCPserver::handleRequest(Client &client)

@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/17 10:52:48 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/12/17 11:05:21 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -136,6 +136,8 @@ const key *findKey(const Block &block, const std::string &name);                
 std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block, const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
+
+std::string intToStr(int n);
 
 
 #endif

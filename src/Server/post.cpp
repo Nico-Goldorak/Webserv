@@ -28,7 +28,7 @@ void TCPserver::handlePOST(Client &client, const std::string &path)
         return;
     }
 
-    // Ouvrir / créer le fichier cible
+    // Ouvrir/créer le fichier cible
     std::ofstream file(path.c_str(), std::ios::out | std::ios::binary);
     if (!file)
     {
