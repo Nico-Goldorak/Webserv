@@ -46,7 +46,7 @@ void TCPserver::handleRequest(Client &client)
     std::string root = getRoot(client);
     if (root.empty())
     {
-        generateErrorResponse(client, 500, "No root defined");
+        generateErrorResponse(client, 500);
         return;
     }
 
