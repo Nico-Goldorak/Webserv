@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/03 13:15:28 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/12/17 10:52:48 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,6 +23,9 @@
 #include <sys/socket.h>
 #include <sys/types.h> // for pid_t
 #include <unistd.h>
+#include <string.h>
+#include <fstream>
+#include <sys/stat.h>
 
 #include "../config/Config.hpp"
 
@@ -117,6 +120,13 @@ private:
   const Block* chooseServerBlock(Client &client);
   const Block* findLocationBlock(const Block &serverBlock, const std::string &path);
   bool isMethodAllowed(const Client &client) const;
+  std::string getRoot(const Client &client) const;
+  std::string buildFullPath(const Client &client, const std::string &root) const;
+  void generateErrorResponse(Client &client, int status);
+  void handleGET(Client &client, const std::string &path);
+  void handlePOST(Client &client, const std::string &path);
+  void handleDELETE(Client &client, const std::string &path);
+  void handleRequest(Client &client);
   void WritetoClient(Client &client);
   void closeClientConnexion(int fd);
 };
@@ -126,5 +136,6 @@ const key *findKey(const Block &block, const std::string &name);                
 std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block, const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
+
 
 #endif

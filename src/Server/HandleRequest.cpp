@@ -1,81 +1,100 @@
 
+#include "../../inc/Server/TCPserver.hpp"
+#include <sys/stat.h>
+#include <fstream>
 
-// pseudo code
+
 
 void TCPserver::handleRequest(Client &client)
 {
-    // ------------------------------------------
-    // A) CHOISIR LE SERVER BLOCK (si pas encore fait)
-    // ------------------------------------------
-    if (client.serverBlock == NULL)
+    // ----------------------------------------------------
+    // 1) CHOISIR LE SERVERBLOCK
+    // ----------------------------------------------------
+    if (!client.serverBlock)
         client.serverBlock = chooseServerBlock(client);
 
-    // Si quand même NULL => erreur config
     if (!client.serverBlock)
     {
-        generateErrorResponse(client, 500, "Internal Server Error");
+        generateErrorResponse(client, 500);
         return;
     }
 
-    // ------------------------------------------
-    // B) TROUVER LE BLOC LOCATION
-    // ------------------------------------------
+    // ----------------------------------------------------
+    // 2) CHOISIR LA LOCATION
+    // ----------------------------------------------------
     client.locationBlock = findLocationBlock(*client.serverBlock, client.request.target);
-
-    // Si aucune location spécifique ne match -> fallback = serverBlock
     if (!client.locationBlock)
         client.locationBlock = client.serverBlock;
 
-    // ------------------------------------------
-    // C) VERIFIER ALLOWED_METHODS
-    // ------------------------------------------
+    // ----------------------------------------------------
+    // 3) METHODES AUTORISEES ?
+    // ----------------------------------------------------
     if (!isMethodAllowed(client))
     {
-        generateErrorResponse(client, 405, "Method Not Allowed");
+        generateErrorResponse(client, 405);
         return;
     }
 
-    // ------------------------------------------
-    // D) GERER REDIRECTION "return" (ex: 301)
-    // ------------------------------------------
-    if (hasReturnDirective(client))
+    // ----------------------------------------------------
+    // 4) RECUPERER ROOT
+    // ----------------------------------------------------
+    std::string root = getRoot(client);
+    if (root.empty())
     {
-        handleReturnDirective(client);
+        generateErrorResponse(client, 500, "No root defined");
         return;
     }
 
-    // ------------------------------------------
-    // E) GERER CGI (si extension match ou directive cgi_param)
-    // ------------------------------------------
-    if (shouldUseCGI(client))
+    // ----------------------------------------------------
+    // 5) CONSTRUIRE CHEMIN FICHIER
+    // ----------------------------------------------------
+    std::string fullPath = buildFullPath(client, root);
+
+    // ----------------------------------------------------
+    // 6) STAT() -> vérifier existence
+    // ----------------------------------------------------
+    struct stat st;
+    if (stat(fullPath.c_str(), &st) < 0)
     {
-        handleCGI(client);
+        generateErrorResponse(client, 404);
         return;
     }
 
-    // ------------------------------------------
-    // F) METHODES NORMALES
-    // ------------------------------------------
+    // ----------------------------------------------------
+    // 7) SI REPERTOIRE -> chercher index
+    // ----------------------------------------------------
+    if (S_ISDIR(st.st_mode))
+    {
+        // TODO: gérer autoindex ici plus tard
+        // TODO: chercher directive "index"
+        generateErrorResponse(client, 403);
+        return;
+    }
+
+    // ----------------------------------------------------
+    // 8) ROUTAGE PAR METHODES
+    // ----------------------------------------------------
     const std::string &method = client.request.method;
 
-    if (method == "GET")
-    {
-        handleGET(client);
-        return;
-    }
-    else if (method == "POST")
-    {
-        handlePOST(client);
-        return;
-    }
-    else if (method == "DELETE")
-    {
-        handleDELETE(client);
-        return;
-    }
+	if (method == "GET")
+	{
+		handleGET(client, fullPath);
+		return;
+	}
+	else if (method == "POST")
+	{
+		handlePOST(client, fullPath);
+		return;
+	}
+	else if (method == "DELETE")
+	{
+		handleDELETE(client, fullPath);
+		return;
+	}
 
-    // ------------------------------------------
-    // G) SI AUCUNE METHODE GEREE -> 501
-    // ------------------------------------------
-    generateErrorResponse(client, 501, "Not Implemented");
+    // ----------------------------------------------------
+    // 9) DEFAULT
+    // ----------------------------------------------------
+    generateErrorResponse(client, 501);
 }
+
