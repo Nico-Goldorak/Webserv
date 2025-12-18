@@ -26,28 +26,32 @@ void TCPserver::run() {
 			// First, see if this fd is a client socket.
 			std::map<int, Client>::iterator it = _clients.find(fd);
 			if (it != _clients.end()) {
-			if (revents & (POLLERR | POLLHUP | POLLNVAL)) {
-				closeClientConnexion(fd);
-				continue;
-			}
-			// HTTP request/response handling to be implemented by teammates:
-			Client &client = it->second; // ? pas encore regarde/compris cette ligne
-			if (revents & POLLIN)
-				ReadfromClient(client);
-			if (client.state == HANDLE_REQUEST)
-			{
-				handleRequest(client);
-				client.state = SEND_RESPONSE;
-				client.wantWrite = true;
-			}
-			if (revents & POLLOUT)
-				WritetoClient(client);
-			continue;
-			}
+				Client &client = it->second;
 
-			// Otherwise, this may be a CGI pipe fd.
-			if (revents & (POLLIN | POLLOUT | POLLERR | POLLHUP | POLLNVAL)) {
-			handleCgiIo(fd, revents);
+				if (client.state == CLOSE_CONNECTION) {
+					closeClientConnexion(fd);
+					continue;
+				}
+
+				// Erreurs socket détectées par poll
+				if (revents & (POLLERR | POLLHUP | POLLNVAL)) {
+					closeClientConnexion(fd);
+					continue;
+				}
+
+				if (revents & POLLIN)
+					ReadfromClient(client);
+
+				if (client.state == HANDLE_REQUEST)
+					handleRequest(client);
+
+				if (revents & POLLOUT)
+					WritetoClient(client);
+
+				if (client.state == CLOSE_CONNECTION) {
+					closeClientConnexion(fd);
+				}
+				continue;
 			}
 		}
 	}
@@ -110,7 +114,7 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.wantRead = true;
     c.wantWrite = false;
     c.serverBlock = NULL; // TODO: find which Listener (server) this belongs to
-    c.keepAlive = false;
+    c.keepAlive = false; //p-e pas nécessaire
 
     // rajout gab
     c.locationBlock = NULL; // update apres parsing requete
