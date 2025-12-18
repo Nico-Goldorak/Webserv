@@ -69,15 +69,14 @@ void TCPserver::ReadfromClient(Client &client)
 	char buffer[4096];
 	ssize_t bytes = recv(client.fd, buffer, sizeof(buffer), 0);
 
-	// erreurs
-	if (bytes <= 0)
+	if (bytes == 0) // recv = 0 → client a fermé proprement
 	{
-		// recv = 0 → client a fermé proprement
-		// recv < 0 → erreur (gérée ailleurs par poll)
 		client.state = CLOSE_CONNECTION;
 		client.wantRead = false;
 		return;
 	}
+	if (bytes < 0) // signifie probleme recv, errno interdit
+		return;
 	client.recvBuffer.append(buffer, bytes);
 
 	if (!client.request.headersComplete)
