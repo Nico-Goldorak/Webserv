@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 16:56:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/18 11:38:02 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/18 11:38:10 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,7 +25,6 @@ int main(int argc, char const *argv[]) {
   }
 
   try {
-    // Nico TODO: Bug in parseKeys()
     Config config(config_path);
     config.debugPrintConfig();
     TCPserver server(config);
