@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/28 14:56:57 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/12/18 02:45:28 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -21,8 +21,13 @@
 #include <sstream>
 #include <sys/select.h>
 #include <sys/socket.h>
-#include <sys/types.h> // for pid_t
+#include <sys/types.h>
 #include <unistd.h>
+#include <string.h>
+#include <fstream>
+#include <sys/stat.h>
+#include <dirent.h>
+#include <algorithm>
 
 #include "../config/Config.hpp"
 
@@ -63,7 +68,7 @@ struct Client {
   bool wantRead;
   bool wantWrite;
   const Block *serverBlock;
-  bool keepAlive;
+  bool keepAlive; //p-e retirer
 
   // rajout gab
   const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
@@ -114,7 +119,16 @@ private:
   void acceptNewClient(int listenFd);
   void parseRequestLineAndHeaders(Client &client, const std::string &headersPart);
   void ReadfromClient(Client &client);
-  const Block* chooseServerBlock(Client &client); //gab
+  const Block* chooseServerBlock(Client &client);
+  const Block* findLocationBlock(const Block &serverBlock, const std::string &path);
+  bool isMethodAllowed(const Client &client) const;
+  std::string getRoot(const Client &client) const;
+  std::string buildFullPath(const std::string &requestPath, const std::string &root) const;
+  void generateErrorResponse(Client &client, int status);
+  void handleGET(Client &client, const std::string &path);
+  void handlePOST(Client &client, const std::string &path);
+  void handleDELETE(Client &client, const std::string &path);
+  void handleRequest(Client &client);
   void WritetoClient(Client &client);
   void closeClientConnexion(int fd);
 };
@@ -124,5 +138,6 @@ const key *findKey(const Block &block, const std::string &name);                
 std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block, const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
+
 
 #endif

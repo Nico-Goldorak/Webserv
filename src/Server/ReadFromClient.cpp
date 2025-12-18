@@ -64,30 +64,33 @@ void TCPserver::parseRequestLineAndHeaders(Client &client, const std::string &he
 	}
 }
 
-
 void TCPserver::ReadfromClient(Client &client)
 {
 	char buffer[4096];
 	ssize_t bytes = recv(client.fd, buffer, sizeof(buffer), 0);
 
-	// erreurs
-	if (bytes <= 0)
+	if (bytes == 0) // recv = 0 → client a fermé proprement
 	{
-		// recv = 0 → client a fermé proprement
-		// recv < 0 → erreur (gérée ailleurs par poll)
 		client.state = CLOSE_CONNECTION;
 		client.wantRead = false;
 		return;
 	}
+	if (bytes < 0) // signifie probleme recv, errno interdit
+		return;
 	client.recvBuffer.append(buffer, bytes);
 
 	if (!client.request.headersComplete)
 	{
 		size_t pos = client.recvBuffer.find("\r\n\r\n");
 
-		if (pos != std::string::npos)
+		if (pos == std::string::npos) // "\r\n\r\n" pas trouve
 		{
-			// fin des headers atteint
+			// pas encore 'trouvé' la fin des headers → attendre/accumuler plus de bytes
+			return;
+		}
+		else
+		{
+			// "\r\n\r\n" trouve ! -> fin des headers atteint
 			client.request.headersComplete = true;
 			std::string headersPart = client.recvBuffer.substr(0, pos); // substr pr s'arreter à la fin des headers
 
@@ -103,11 +106,6 @@ void TCPserver::ReadfromClient(Client &client)
 				client.wantWrite = false;
 				return;
 			}
-		}
-		else
-		{
-			// pas encore 'trouvé' la fin des headers → attendre plus de bytes
-			return;
 		}
 	}
 

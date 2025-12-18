@@ -2,49 +2,59 @@
 #include <poll.h>
 
 void TCPserver::run() {
-  while (true) {
-    std::vector<struct pollfd> pfds;
-    init_pollfds(pfds);
-    if (pfds.empty())
-      continue;
+	while (true) {
+		std::vector<struct pollfd> pfds;
+		init_pollfds(pfds);
+		if (pfds.empty())
+			continue;
 
-    int ready = poll(&pfds[0], pfds.size(), -1);
-    if (ready < 0)
-      throw std::runtime_error("poll() failed");
-    // if ready == 0: timeout reached
-    //  if (ready == 0)
-    //    std::cout << "timed out, restarting loop" << std::endl;
-    //    continue;
-    for (size_t i = 0; i < _listeners.size(); ++i) {
-      if (pfds[i].revents & POLLIN)
-        acceptNewClient(pfds[i].fd);
-    }
-    for (size_t i = _listeners.size(); i < pfds.size(); ++i) {
-      int fd = pfds[i].fd;
-      short revents = pfds[i].revents;
+		int ready = poll(&pfds[0], pfds.size(), -1);
+		if (ready < 0)
+			throw std::runtime_error("poll() failed");
+		// if ready == 0: timeout reached
+		//  if (ready == 0)
+		//    std::cout << "timed out, restarting loop" << std::endl;
+		//    continue;
+		for (size_t i = 0; i < _listeners.size(); ++i) {
+			if (pfds[i].revents & POLLIN)
+			acceptNewClient(pfds[i].fd);
+		}
+		for (size_t i = _listeners.size(); i < pfds.size(); ++i) {
+			int fd = pfds[i].fd;
+			short revents = pfds[i].revents;
 
-      // First, see if this fd is a client socket.
-      std::map<int, Client>::iterator it = _clients.find(fd);
-      if (it != _clients.end()) {
-        if (revents & (POLLERR | POLLHUP | POLLNVAL)) {
-          closeClientConnexion(fd);
-          continue;
-        }
-        // HTTP request/response handling to be implemented by teammates:
-        // Client &client = it->second;
-        // if (revents & POLLIN)
-        //   ReadfromClient(client);
-        // if (revents & POLLOUT)
-        //   WritetoClient(client);
-        continue;
-      }
+			// First, see if this fd is a client socket.
+			std::map<int, Client>::iterator it = _clients.find(fd);
+			if (it != _clients.end()) {
+				Client &client = it->second;
 
-      // Otherwise, this may be a CGI pipe fd.
-      if (revents & (POLLIN | POLLOUT | POLLERR | POLLHUP | POLLNVAL)) {
-        handleCgiIo(fd, revents);
-      }
-    }
-  }
+				if (client.state == CLOSE_CONNECTION) {
+					closeClientConnexion(fd);
+					continue;
+				}
+
+				// Erreurs socket détectées par poll
+				if (revents & (POLLERR | POLLHUP | POLLNVAL)) {
+					closeClientConnexion(fd);
+					continue;
+				}
+
+				if (revents & POLLIN)
+					ReadfromClient(client);
+
+				if (client.state == HANDLE_REQUEST)
+					handleRequest(client);
+
+				if (revents & POLLOUT)
+					WritetoClient(client);
+
+				if (client.state == CLOSE_CONNECTION) {
+					closeClientConnexion(fd);
+				}
+				continue;
+			}
+		}
+	}
 }
 
 void TCPserver::init_pollfds(std::vector<struct pollfd> &pfds) {
@@ -104,7 +114,7 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.wantRead = true;
     c.wantWrite = false;
     c.serverBlock = NULL; // TODO: find which Listener (server) this belongs to
-    c.keepAlive = false;
+    c.keepAlive = false; //p-e pas nécessaire
 
     // rajout gab
     c.locationBlock = NULL; // update apres parsing requete
