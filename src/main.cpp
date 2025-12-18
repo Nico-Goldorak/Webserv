@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 16:56:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/18 11:38:10 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/18 12:23:20 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,17 +27,17 @@ int main(int argc, char const *argv[]) {
   try {
     Config config(config_path);
     config.debugPrintConfig();
-    TCPserver server(config);
+    // TCPserver server(config);
 
-    server.init();
-    const std::vector<Listener> &listeners = server.getListeners();
-    for (size_t i = 0; i < listeners.size(); ++i) {
-      std::cout << "Listening on host='" << listeners[i].host
-                << "' port=" << listeners[i].port
-                << " fd=" << listeners[i].fd << std::endl;
-    }
-    // Gab TODO: Focus on .run(), add up to TCPserver or create your own class (TCPserver prefered)
-    server.run();
+    // server.init();
+    // const std::vector<Listener> &listeners = server.getListeners();
+    // for (size_t i = 0; i < listeners.size(); ++i) {
+    //   std::cout << "Listening on host='" << listeners[i].host
+    //             << "' port=" << listeners[i].port
+    //             << " fd=" << listeners[i].fd << std::endl;
+    // }
+    // // Gab TODO: Focus on .run(), add up to TCPserver or create your own class (TCPserver prefered)
+    // server.run();
   } catch (const std::exception &e) {
     std::cerr << "Fatal error: " << e.what() << std::endl;
     return 1;

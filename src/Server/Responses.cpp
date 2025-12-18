@@ -18,23 +18,24 @@ std::string getStatusText(int status)
 void TCPserver::generateErrorResponse(Client &client, int status)
 {
     std::string errorFile;
-
+	(void)status;
     // chercher error_page dans location
     if (client.locationBlock)
-        errorFile = getErrorPage(*client.locationBlock, status);
+		;
+        //errorFile = getErrorPage(*client.locationBlock, status);
 
     // chercher dans server
     if (errorFile.empty() && client.serverBlock)
-        errorFile = getErrorPage(*client.serverBlock, status);
+		;
+        //errorFile = getErrorPage(*client.serverBlock, status);
 
     // si fichier existe → servir fichier
-    if (!errorFile.empty() && fileExists(errorFile))
-    {
-        serveFile(client, errorFile, status);
-        return;
-    }
+    // if (!errorFile.empty() && fileExists(errorFile))
+    // {
+    //     serveFile(client, errorFile, status);
+    //     return;
+    // }
 
     // fallback HTML minimal
-    generateBasicErrorResponse(client, status, getStatusText(status));
+    //generateBasicErrorResponse(client, status, getStatusText(status));
 }
-

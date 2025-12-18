@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/03 20:28:14 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/18 12:23:08 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -32,6 +32,16 @@ bool Config::isValidDirectiveName(const std::string &s) {
 	allowed.insert("index");
 	allowed.insert("methods");
 	allowed.insert("allowed_size");
+	allowed.insert("error_page");
+	allowed.insert("limit_body_size");
+	allowed.insert("allowed_methods");
+	allowed.insert("autoindex");
+	allowed.insert("index");
+	allowed.insert("include");
+	allowed.insert("cgi_param");
+	allowed.insert("include");
+	allowed.insert("return");
+	
     return allowed.count(s) > 0;
 }
 
@@ -108,9 +118,9 @@ void Config::checkDuplicatePort(const std::vector<int> &listeningPorts)
 		for (size_t j = i + 1; j < listeningPorts.size(); j++)
 		{
 			port2 = listeningPorts[j];
-			std::cout << i << port1 <<" , " << j <<  port2 <<std::endl;
+			//std::cout << i << port1 <<" , " << j <<  port2 <<std::endl;
 			if (port1 == port2)
-				throw std::runtime_error("Duplicate listen directive inside the same server: " + intToStr(port1)+ intToStr(port2));
+				throw std::runtime_error("Duplicate listen directive inside the same server: " + intToStr(port1)+ " : " + intToStr(port2));
 		}
 	}
 	

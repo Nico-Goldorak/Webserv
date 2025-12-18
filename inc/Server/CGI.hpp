@@ -4,8 +4,8 @@
 // #include "TCPserver.hpp"
 #include <string>
 #include <vector>
-
-class Client;
+// NICO : Jai change class Client to struct Client car j'avais une erreur lors du make je vous laisse check c'est quoi
+struct Client;
 
 class CGI {
 public:

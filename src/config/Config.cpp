@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/18 11:40:43 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/18 12:24:31 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -200,7 +200,7 @@ static void printBlock(const Block &block, int indent = 0) {
     std::cout << tab << "Block: " << block.name << std::endl;
 
     if (!block.paths.empty()) {
-        std::cout << tab << "Paths: ";
+        std::cout << tab << tab << "Paths: ";
         for (size_t i = 0; i < block.paths.size(); i++) {
             std::cout << block.paths[i] << " ";
         }
@@ -210,7 +210,7 @@ static void printBlock(const Block &block, int indent = 0) {
     for (size_t i = 0; i < block.keys.size(); i++) {
         const key &k = block.keys[i];
 
-        std::cout << tab << "Key: " << k.name << " = ";
+        std::cout << tab <<tab << "Key: " << k.name << " = ";
 
         for (size_t j = 0; j < k.values.size(); j++) {
             std::cout << k.values[j] << " ";
