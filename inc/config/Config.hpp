@@ -6,20 +6,20 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:08 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/03 20:30:20 by nicolive         ###   ########.fr       */
+/*   Updated: 2025/12/18 11:36:46 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef __CONFIG_HPP__
 #define __CONFIG_HPP__
 
-#include <string>
-#include <vector>
-#include <stdexcept>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 #include "../../inc/utils/utils.hpp"
 
@@ -67,6 +67,5 @@ class Config
 			Block parseBlock(std::vector<std::string> &tokens, size_t &pos);
 			key parseKeys(std::vector<std::string> &tokens, size_t &pos, Block &block);
 };
-
 
 #endif
