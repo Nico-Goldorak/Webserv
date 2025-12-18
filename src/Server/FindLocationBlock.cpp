@@ -9,9 +9,9 @@ const Block* TCPserver::findLocationBlock(const Block &serverBlock, const std::s
     size_t bestLen = 0;
 
     // parcourir tous les sous-blocs du serverBlock
-    for (size_t i = 0; i < serverBlock.location.size(); i++)
+    for (size_t i = 0; i < serverBlock.locations.size(); i++)
     {
-        const Block *loc = &serverBlock.location[i];
+        const Block *loc = &serverBlock.locations[i];
 
         // Vérifier que c'est bien un bloc "location"
         if (loc->name != "location")
