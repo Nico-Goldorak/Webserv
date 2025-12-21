@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/21 16:30:40 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/12/21 19:03:12 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -123,7 +123,7 @@ private:
   const Block* findLocationBlock(const Block &serverBlock, const std::string &path);
   bool isMethodAllowed(const Client &client) const;
   std::string getRoot(const Client &client) const;
-  std::string TCPserver::buildFullPath(const std::string &requestPath, const std::string &root) const;
+  std::string buildFullPath(const std::string &requestPath, const std::string &root, const std::string &locationPrefix) const;
   void generateErrorResponse(Client &client, int status);
   void handleGET(Client &client, const std::string &path);
   void handlePOST(Client &client, const std::string &path);
