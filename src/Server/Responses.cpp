@@ -134,7 +134,7 @@ static std::string resolveErrorPageFsPath(const Client &client, const std::strin
         return "";
 
     std::string candidate = value;
-    // value peut être "/errors/404.html" (URI-like), joinPath gère bien.
+    // value peut être "/errors/404.html"
     candidate = joinPath(root, candidate);
 
     if (isRegularFile(candidate))

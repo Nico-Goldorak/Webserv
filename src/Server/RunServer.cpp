@@ -86,6 +86,7 @@ void TCPserver::init_pollfds(std::vector<struct pollfd> &pfds) {
   for (std::map<int, CGI *>::iterator it = _cgis.begin(); it != _cgis.end(); ++it) {
     it->second->registerPollFds(pfds);
   }
+  
 }
 
 void TCPserver::closeClientConnexion(int fd) {
