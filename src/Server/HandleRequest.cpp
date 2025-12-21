@@ -92,11 +92,14 @@ static std::string htmlEscape(const std::string &s)
 static void generateAutoindex(Client &client, const std::string &fsDirPath, const std::string &urlPathWithSlash)
 {
     DIR *dir = opendir(fsDirPath.c_str());
-    if (!dir)
+	if (!dir)
 	{
-		generateErrorResponse(client, 500);
+		sendSimpleResponse(client, 500,
+			"<html><body><h1>500 Internal Server Error</h1></body></html>",
+			"text/html", "");
 		return;
 	}
+
     std::vector<std::string> entries;
     struct dirent *ent;
     while ((ent = readdir(dir)) != NULL)
