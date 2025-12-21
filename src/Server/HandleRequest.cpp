@@ -145,28 +145,20 @@ static void generateAutoindex(Client &client, const std::string &fsDirPath, cons
 
 void TCPserver::handleRequest(Client &client)
 {
-    // Split target -> path + query
+    // splitter target -> path + query
     std::string target = client.request.target;
     std::string pathOnly = target;
     std::string queryString;
 
-    size_t qpos = target.find('?');
-    if (qpos != std::string::npos) {
-        pathOnly = target.substr(0, qpos);
-        queryString = target.substr(qpos + 1);
+    size_t check = target.find('?');
+    if (check != std::string::npos) {
+        pathOnly = target.substr(0, check);
+        queryString = target.substr(check + 1);
     }
     if (pathOnly.empty())
         pathOnly = "/";
 
-    // mini sécurité: empêcher ../ (path traversal simple)
-    if (pathOnly.find("..") != std::string::npos) {
-        generateErrorResponse(client, 403);
-        return;
-    }
-
-    // -----------------------------
-    // 1) Choisir server block
-    // -----------------------------
+    // choisir server block
     if (!client.serverBlock)
         client.serverBlock = chooseServerBlock(client);
     if (!client.serverBlock) {
@@ -174,47 +166,39 @@ void TCPserver::handleRequest(Client &client)
         return;
     }
 
-    // -----------------------------
-    // 2) Choisir location (sur le PATH, pas sur query)
-    // -----------------------------
+    // sous-bloc location
     client.locationBlock = findLocationBlock(*client.serverBlock, pathOnly);
     if (!client.locationBlock)
         client.locationBlock = client.serverBlock;
 
-    // -----------------------------
-    // 3) Méthode autorisée ?
-    // -----------------------------
+    // méthode autorisée ?
     if (!isMethodAllowed(client)) {
         generateErrorResponse(client, 405);
         return;
     }
 
-    // -----------------------------
-    // 4) Root
-    // -----------------------------
+    // root
     std::string root = getRoot(client);
     if (root.empty()) {
         generateErrorResponse(client, 500);
         return;
     }
 
-    // -----------------------------
-    // 5) Construire chemin FS depuis pathOnly
-    // -----------------------------
+    // construire chemin entier (file system) depuis pathOnly
     std::string fullPath = buildFullPath(pathOnly, root);
+	if (fullPath == "")
+	{
+		generateErrorResponse(client, 503); //tentative acces hors site (interdit)
+	}
 
-    // -----------------------------
-    // 6) stat()
-    // -----------------------------
+    // stat()
     struct stat st;
     if (stat(fullPath.c_str(), &st) < 0) {
         generateErrorResponse(client, 404);
         return;
     }
 
-    // -----------------------------
     // 7) Si directory: redirect + index/autoindex
-    // -----------------------------
     if (S_ISDIR(st.st_mode))
     {
         // 7.1) Si URL ne finit pas par '/', on redirect (comportement “browser-friendly”)
@@ -259,9 +243,7 @@ void TCPserver::handleRequest(Client &client)
         return;
     }
 
-    // -----------------------------
-    // 8) Dispatch méthode
-    // -----------------------------
+    // choisir méthode
     const std::string &method = client.request.method;
 
     if (method == "GET") {
