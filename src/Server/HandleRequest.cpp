@@ -52,8 +52,8 @@ static std::string getIndexFile(const Block *loc, const Block *srv)
 }
 
 static void sendSimpleResponse(Client &client, int status, const std::string &body,
-                               const std::string &contentType,
-                               const std::string &extraHeaders)
+								const std::string &contentType,
+								const std::string &extraHeaders)
 {
     std::string header =
         "HTTP/1.1 " + intToStr(status) + " " + reasonPhrase(status) + "\r\n"
@@ -92,13 +92,11 @@ static std::string htmlEscape(const std::string &s)
 static void generateAutoindex(Client &client, const std::string &fsDirPath, const std::string &urlPathWithSlash)
 {
     DIR *dir = opendir(fsDirPath.c_str());
-    if (!dir) {
-        client.wantWrite = true;
-        client.state = SEND_RESPONSE;
-        // generateErrorResponse gere
-        return;
-    }
-
+    if (!dir)
+	{
+		generateErrorResponse(client, 500);
+		return;
+	}
     std::vector<std::string> entries;
     struct dirent *ent;
     while ((ent = readdir(dir)) != NULL)
@@ -184,12 +182,17 @@ void TCPserver::handleRequest(Client &client)
         return;
     }
 
-    // construire chemin entier (file system) depuis pathOnly
-    std::string fullPath = buildFullPath(pathOnly, root);
-	if (fullPath == "")
+	std::string locPrefix = "/";
+	if (client.locationBlock && !client.locationBlock->paths.empty())
+		locPrefix = client.locationBlock->paths[0];
+
+	std::string fullPath = buildFullPath(pathOnly, root, locPrefix);
+	if (fullPath.empty())
 	{
-		generateErrorResponse(client, 503); //tentative acces hors site (interdit)
+		generateErrorResponse(client, 403); // accès interdit / traversal
+		return;
 	}
+
 
     // stat()
     struct stat st;

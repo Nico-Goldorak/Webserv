@@ -18,6 +18,63 @@ std::string TCPserver::getRoot(const Client &client) const
     return "";
 }
 
+static std::string normalizeLoc(std::string loc)
+{
+    if (loc.empty()) return "/";
+    if (loc.size() > 1 && loc[loc.size() - 1] == '/')
+        loc.erase(loc.size() - 1);
+    return loc;
+}
+
+static std::string joinPath(std::string a, const std::string &b)
+{
+    if (a.empty()) return b;
+    if (b.empty()) return a;
+
+    bool aSlash = (a[a.size() - 1] == '/');
+    bool bSlash = (b[0] == '/');
+
+    if (aSlash && bSlash) a.erase(a.size() - 1);
+    else if (!aSlash && !bSlash) a += "/";
+
+    return a + b;
+}
+
+std::string TCPserver::buildFullPath(const std::string &requestPath,
+                                     const std::string &root,
+                                     const std::string &locationPrefix) const
+{
+    if (root.empty())
+        return "";
+
+    std::string path = requestPath;
+    if (path.empty())
+        path = "/";
+
+    // sécurité: refuser les ".."
+    if (path.find("..") != std::string::npos)
+        return "";
+
+    std::string loc = normalizeLoc(locationPrefix);
+
+    // remainder = path sans préfixe de location
+    std::string remainder = path;
+
+    if (loc != "/" && remainder.compare(0, loc.size(), loc) == 0)
+    {
+        // on retire seulement si "/kapouet" ou "/kapouet/..."
+        if (remainder.size() == loc.size())
+            remainder = "";
+        else if (remainder[loc.size()] == '/')
+            remainder = remainder.substr(loc.size());
+        // sinon "/kapouetX" => on ne touche pas
+    }
+
+    return joinPath(root, remainder);
+}
+
+
+/*
 std::string TCPserver::buildFullPath(const std::string &requestPath, const std::string &root) const
 {
     // 1) Sécurité inutile
@@ -43,10 +100,9 @@ std::string TCPserver::buildFullPath(const std::string &requestPath, const std::
     if (!full.empty() && full[full.size() - 1] != '/')
         full += "/";
 
-    // si path était "/" -> après strip, path == "" -> on retourne root (avec / final)
     if (!path.empty())
         full += path;
 
     return full;
 }
-
+*/
