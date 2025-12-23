@@ -146,6 +146,22 @@ static void generateAutoindex(Client &client, const std::string &fsDirPath, cons
     sendSimpleResponse(client, 200, body, "text/html", "");
 }
 
+static bool endsWith(const std::string &s, const std::string &suffix)
+{
+    if (s.size() < suffix.size()) return false;
+    return s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+static std::string pickCgiInterpreter(const std::string &fsPath)
+{
+    // extension-based CGI
+    if (endsWith(fsPath, ".php")) return "/usr/bin/php-cgi";
+    if (endsWith(fsPath, ".py"))  return "/usr/bin/python3";
+    if (endsWith(fsPath, ".pl"))  return "/usr/bin/perl";
+    if (endsWith(fsPath, ".sh"))  return "/bin/bash";
+    return "";
+}
+
 void TCPserver::handleRequest(Client &client)
 {
     // splitter target -> path + query
@@ -249,6 +265,34 @@ void TCPserver::handleRequest(Client &client)
 
         generateErrorResponse(client, 403);
         return;
+    }
+
+    // CGI (based on extension)
+    std::string interpreter = pickCgiInterpreter(fullPath);
+    if (!interpreter.empty())
+    {
+        // CGI pour GET/POST
+        if (client.request.method != "GET" && client.request.method != "POST") {
+            generateErrorResponse(client, 405);
+            return;
+        }
+
+        try {
+            startCgiForClient(client, interpreter, fullPath, queryString);
+            // on stoppe le traitement "client socket"
+            // le CGI sera drivé par poll() via ses pipes
+            client.wantRead = false;
+            client.wantWrite = false;
+            client.state = WAIT_CGI;
+
+            // question: libérer mémoire ??
+            // client.request.body.clear();
+
+            return;
+        } catch (...) {
+            generateErrorResponse(client, 500);
+            return;
+        }
     }
 
     // choisir méthode

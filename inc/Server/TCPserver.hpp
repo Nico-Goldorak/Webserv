@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/21 19:03:12 by gnyssens         ###   ########.fr       */
+/*   Updated: 2025/12/23 15:21:03 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -57,6 +57,7 @@ enum ClientState {
   READ_REQUEST,
   PARSE_REQUEST,
   HANDLE_REQUEST,
+  WAIT_CGI,
   SEND_RESPONSE,
   CLOSE_CONNECTION
 };
