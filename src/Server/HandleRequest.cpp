@@ -284,7 +284,7 @@ void TCPserver::handleRequest(Client &client)
             client.wantRead = false;
             client.wantWrite = false;
             client.state = WAIT_CGI;
-
+            client.lastActivity = time(NULL);
             // question: libérer mémoire ??
             // client.request.body.clear();
 

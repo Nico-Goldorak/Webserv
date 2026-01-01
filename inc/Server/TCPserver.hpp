@@ -137,6 +137,8 @@ private:
   void closeClientConnexion(int fd);
 };
 
+void buildAndSendCgiResponse(Client &cl, const std::string &out);
+
 // Helpers to navigate key/value pairs
 const key *findKey(const Block &block, const std::string &name);                   // TODO:
 std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
