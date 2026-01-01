@@ -28,6 +28,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <algorithm>
+#include <ctime>
 
 #include "../config/Config.hpp"
 
@@ -77,7 +78,9 @@ struct Client {
   ClientState state;   // enum
   size_t bodyExpected; // Content-Length
   size_t bodyReceived; // to track when body is complete
-  int listenerFd; // fd du listener qui a accepté ce client
+  int listenerFd; // fd du listener qui a accepté ce client^
+
+  time_t lastActivity;
   
   // HttpResponse response; ??? -> teammate's responsibility
 };
