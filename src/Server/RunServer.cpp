@@ -2,15 +2,32 @@
 #include <poll.h>
 
 void TCPserver::run() {
+  static const int POLL_TIMEOUT_MS = 1000;  // 1s
+  static const int CLIENT_TIMEOUT_S = 30;  // 30s idle -> close
 	while (true) {
 		std::vector<struct pollfd> pfds;
 		init_pollfds(pfds);
 		if (pfds.empty())
 			continue;
 
-		int ready = poll(&pfds[0], pfds.size(), -1);
+		int ready = poll(&pfds[0], pfds.size(), POLL_TIMEOUT_MS);
 		if (ready < 0)
 			throw std::runtime_error("poll() failed");
+    time_t now = time(NULL);
+    for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end();)
+    {
+        int fd = it->first;
+        Client &cl = it->second;
+        // sert à fermer les connexions inactives
+        if (now - cl.lastActivity > CLIENT_TIMEOUT_S)
+        {
+            ++it;                 // important avant erase
+            closeClientConnexion(fd);
+            continue;
+        }
+        ++it;
+    }
+
 		// if ready == 0: timeout reached
 		//  if (ready == 0)
 		//    std::cout << "timed out, restarting loop" << std::endl;
@@ -125,7 +142,7 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.request.bodyComplete = false;
     c.request.headersComplete = false;
     c.listenerFd = listenFd;
-
+    c.lastActivity = time(NULL);
     _clients[clientFd] = c;
   }
 }
