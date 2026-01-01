@@ -255,7 +255,12 @@ void CGI::writeBody(int fd, short revents) {
   }
 
   ssize_t written = write(_stdinFd, _toCgi.data(), _toCgi.size());
-  if (written <= 0) {
+  if (written < 0) {
+    // on retentera (pas de errno)
+    return;
+  }
+  if (written == 0) {
+    // improbable en pipe non-bloquant, mais on sécurise
     close(_stdinFd);
     _stdinFd = -1;
     _writingBody = false;
@@ -271,17 +276,21 @@ void CGI::writeBody(int fd, short revents) {
 }
 
 void CGI::readOutput(int fd, short revents) {
-  if (!(revents & POLLIN))
+  if (!(revents & (POLLIN | POLLHUP)))
     return;
   if (_stdoutFd < 0 || fd != _stdoutFd)
     return;
 
   char buffer[4096];
   ssize_t bytes = read(_stdoutFd, buffer, sizeof(buffer));
+
   if (bytes > 0) {
     _fromCgi.append(buffer, static_cast<size_t>(bytes));
+    return;
   }
-  else {
+
+  if (bytes == 0) {
+    // EOF: le CGI a fermé stdout => fini
     close(_stdoutFd);
     _stdoutFd = -1;
     _readingOutput = false;
@@ -290,13 +299,16 @@ void CGI::readOutput(int fd, short revents) {
     if (_pid > 0) {
       int status = 0;
       pid_t w = waitpid(_pid, &status, WNOHANG);
-      if (w > 0)
-        _exitStatus = status;
-      else
-        _error = true;
+      if (w > 0) _exitStatus = status;
+      // ne mets pas _error=true juste parce que w==0
     }
+    return;
   }
+
+  // bytes < 0 : en non-bloquant, ne ferme pas, on retentera au prochain poll
+  return;
 }
+
 
 void CGI::closePipes() {
   if (_stdinFd >= 0) {
