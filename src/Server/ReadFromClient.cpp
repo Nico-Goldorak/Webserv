@@ -159,7 +159,9 @@ void TCPserver::ReadfromClient(Client &client)
 		{
 			client.request.bodyComplete = true;
     		if (client.request.body.size() > client.bodyExpected) // trimmer truc en trop
+			{
         		client.request.body.resize(client.bodyExpected);
+			}
 			// body complet -> faut traiter requete
 			client.state = HANDLE_REQUEST;
 			client.wantRead = false;
