@@ -13,22 +13,22 @@
 #ifndef __TCPSERVER_HPP__
 #define __TCPSERVER_HPP__
 
+#include <algorithm>
 #include <cstdlib>
+#include <ctime>
+#include <dirent.h>
 #include <fcntl.h>
+#include <fstream>
 #include <map>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sstream>
+#include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
-#include <string.h>
-#include <fstream>
-#include <sys/stat.h>
-#include <dirent.h>
-#include <algorithm>
-#include <ctime>
 
 #include "../config/Config.hpp"
 
@@ -70,18 +70,20 @@ struct Client {
   bool wantRead;
   bool wantWrite;
   const Block *serverBlock;
-  bool keepAlive; //p-e retirer
+  bool keepAlive; // p-e retirer
 
   // rajout gab
   const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
   HttpRequest request;        // parsed request data
-  ClientState state;   // enum
-  size_t bodyExpected; // Content-Length
-  size_t bodyReceived; // to track when body is complete
-  int listenerFd; // fd du listener qui a accepté ce client^
+  ClientState state;          // enum
+  size_t bodyExpected;        // Content-Length (0 if none)
+  size_t bodyReceived;        // used for Content-Length bodies
+  bool chunked;               // true if Transfer-Encoding: chunked
+  size_t chunkBytesRemaining; // remaining bytes in current chunk
+  int listenerFd;             // fd du listener qui a accepté ce client^
 
   time_t lastActivity;
-  
+
   // HttpResponse response; ??? -> teammate's responsibility
 };
 
@@ -123,8 +125,9 @@ private:
   void acceptNewClient(int listenFd);
   void parseRequestLineAndHeaders(Client &client, const std::string &headersPart);
   void ReadfromClient(Client &client);
-  const Block* chooseServerBlock(Client &client);
-  const Block* findLocationBlock(const Block &serverBlock, const std::string &path);
+  const Block *chooseServerBlock(Client &client);
+  const Block *findLocationBlock(const Block &serverBlock, const std::string &path);
+  void readChunkedBody(Client &client);
   bool isMethodAllowed(const Client &client) const;
   std::string getRoot(const Client &client) const;
   std::string buildFullPath(const std::string &requestPath, const std::string &root, const std::string &locationPrefix) const;
@@ -144,6 +147,5 @@ const key *findKey(const Block &block, const std::string &name);                
 std::vector<const key *> findAllKeys(const Block &block, const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block, const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
-
 
 #endif

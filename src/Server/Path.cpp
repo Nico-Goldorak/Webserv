@@ -1,77 +1,59 @@
 
 #include "../../inc/Server/TCPserver.hpp"
 
-std::string TCPserver::getRoot(const Client &client) const
-{
-    const key *k;
+std::string TCPserver::getRoot(const Client &client) const {
+  const key *k;
 
-    k = findKey(*client.locationBlock, "root");
-    if (k && !k->values.empty())
-        return k->values[0];
+  k = findKey(*client.locationBlock, "root");
+  if (k && !k->values.empty())
+    return k->values[0];
 
-    k = findKey(*client.serverBlock, "root");
-    if (k && !k->values.empty())
-        return k->values[0];
+  k = findKey(*client.serverBlock, "root");
+  if (k && !k->values.empty())
+    return k->values[0];
 
-	//throw error ?
-    return "";
+  // throw error ?
+  return "";
 }
 
-static std::string normalizeLoc(std::string loc)
-{
-    if (loc.empty()) return "/";
-    if (loc.size() > 1 && loc[loc.size() - 1] == '/')
-        loc.erase(loc.size() - 1);
-    return loc;
-}
-
-static std::string joinPath(std::string a, const std::string &b)
-{
-    if (a.empty()) return b;
-    if (b.empty()) return a;
-
-    bool aSlash = (a[a.size() - 1] == '/');
-    bool bSlash = (b[0] == '/');
-
-    if (aSlash && bSlash) a.erase(a.size() - 1);
-    else if (!aSlash && !bSlash) a += "/";
-
-    return a + b;
+static std::string normalizeLoc(std::string loc) {
+  if (loc.empty())
+    return "/";
+  if (loc.size() > 1 && loc[loc.size() - 1] == '/')
+    loc.erase(loc.size() - 1);
+  return loc;
 }
 
 std::string TCPserver::buildFullPath(const std::string &requestPath,
                                      const std::string &root,
-                                     const std::string &locationPrefix) const
-{
-    if (root.empty())
-        return "";
+                                     const std::string &locationPrefix) const {
+  if (root.empty())
+    return "";
 
-    std::string path = requestPath;
-    if (path.empty())
-        path = "/";
+  std::string path = requestPath;
+  if (path.empty())
+    path = "/";
 
-    // sécurité: refuser les ".."
-    if (path.find("..") != std::string::npos)
-        return "";
+  // sécurité: refuser les ".."
+  if (path.find("..") != std::string::npos)
+    return "";
 
-    std::string loc = normalizeLoc(locationPrefix);
+  std::string loc = normalizeLoc(locationPrefix);
 
-    // remainder = path sans préfixe de location
-    std::string remainder = path;
+  // remainder = path sans préfixe de location
+  std::string remainder = path;
 
-    if (loc != "/" && remainder.compare(0, loc.size(), loc) == 0)
-    {
-        // on retire seulement si "/kapouet" ou "/kapouet/..."
-        if (remainder.size() == loc.size())
-            remainder = "";
-        else if (remainder[loc.size()] == '/')
-            remainder = remainder.substr(loc.size());
-        // sinon "/kapouetX" => on ne touche pas
-    }
+  if (loc != "/" && remainder.compare(0, loc.size(), loc) == 0) {
+    // on retire seulement si "/kapouet" ou "/kapouet/..."
+    if (remainder.size() == loc.size())
+      remainder = "";
+    else if (remainder[loc.size()] == '/')
+      remainder = remainder.substr(loc.size());
+    // sinon "/kapouetX" => on ne touche pas
+  }
 
-    return joinPath(root, remainder);
+  return joinPath(root, remainder);
 }
-
 
 /*
 std::string TCPserver::buildFullPath(const std::string &requestPath, const std::string &root) const
