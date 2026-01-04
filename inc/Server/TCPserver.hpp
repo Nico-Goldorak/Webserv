@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/23 15:21:03 by gnyssens         ###   ########.fr       */
+/*   Updated: 2026/01/04 18:05:19 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -82,7 +82,7 @@ struct Client {
 
   time_t lastActivity;
   
-  // HttpResponse response; ??? -> teammate's responsibility
+  // HttpResponse response; ???
 };
 
 class TCPserver {
