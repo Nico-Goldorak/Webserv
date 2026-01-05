@@ -237,6 +237,7 @@ bool CGI::ownsFd(int fd) const {
 }
 
 void CGI::handleIo(int fd, short revents) {
+  std::cout << "CGI handling IO on FD " << fd << " with revents " << revents << std::endl;
   writeBody(fd, revents);
   readOutput(fd, revents);
 }
@@ -299,7 +300,8 @@ void CGI::readOutput(int fd, short revents) {
     if (_pid > 0) {
       int status = 0;
       pid_t w = waitpid(_pid, &status, WNOHANG);
-      if (w > 0) _exitStatus = status;
+      if (w > 0)
+        _exitStatus = status;
       // ne mets pas _error=true juste parce que w==0
     }
     return;
@@ -400,6 +402,39 @@ void TCPserver::handleCgiIo(int fd, short revents) {
   if (!cgi) {
     std::cout << "No cgi found for fd" << fd << std::endl;
     return;
+
+  // std::cout << "Found CGI for FD" << fd << std::endl;
+  Client &cl = cgi->getClient();
+
+  if (revents & (POLLERR | POLLNVAL)) {
+    std::cout << "CGI error on FD" << fd << std::endl;
+    cleanupCgiForClient(cl);
+    generateErrorResponse(cl, 500);
+    return;
   }
+
+  // Drive CGI I/O based on poll events (stdin/stdout pipes)
   cgi->handleIo(fd, revents);
+
+  // If the CGI process has finished producing output, finalize the response
+  if (cgi->isFinished()) {
+    bool err = cgi->hasError() || (cgi->getExitStatus() != 0);
+
+    std::string out;
+    try {
+      out = getCgiOutputForClient(cl); // delete + erase CGI
+    } catch (...) {
+      generateErrorResponse(cl, 500);
+      return;
+    }
+
+    if (err) {
+      std::cout << "Error retrieving CGI output for client." << std::endl;
+      generateErrorResponse(cl, 500);
+    }
+    else {
+      std::cout << "CGI finished successfully, sending response." << std::endl;
+      buildAndSendCgiResponse(cl, out);
+    }
+  }
 }

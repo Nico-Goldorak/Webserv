@@ -49,4 +49,3 @@ void TCPserver::handleGET(Client &client, const std::string &path)
     client.wantWrite = true;
     client.state = SEND_RESPONSE;
 }
-

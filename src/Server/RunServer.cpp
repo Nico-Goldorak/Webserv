@@ -187,6 +187,8 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.state = READ_REQUEST; // 1e stade Enum
     c.bodyExpected = 0;     // stock la valeur de Content-Length
     c.bodyReceived = 0;     // mise à jour au fur et à mesure des recv()
+    c.chunked = false;
+    c.chunkBytesRemaining = 0;
     c.request.bodyComplete = false;
     c.request.headersComplete = false;
     c.listenerFd = listenFd;

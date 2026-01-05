@@ -18,5 +18,6 @@
 
 int strToInt(const std::string &str);
 std::string intToStr(const int &value);
+std::string joinPath(std::string a, std::string b);
 
 #endif
