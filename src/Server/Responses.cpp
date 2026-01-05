@@ -177,5 +177,3 @@ void TCPserver::generateErrorResponse(Client &client, int status)
     // fallback
     sendRawResponse(client, status, basicErrorHtml(status), "text/html", "");
 }
-
-

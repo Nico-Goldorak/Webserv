@@ -7,7 +7,7 @@
 #include <sys/types.h>
 #include <vector>
 
-class Client;
+struct Client;
 
 class CGI {
 public:
