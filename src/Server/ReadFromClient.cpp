@@ -135,20 +135,7 @@ void TCPserver::ReadfromClient(Client &client)
         return;
       }
 
-<<<<<<< HEAD
-			if (client.bodyExpected == 0) //pas de Content-Length, en gros pas un POST
-			{
-				client.request.bodyComplete = true;
-				client.state = HANDLE_REQUEST;
-				client.wantRead = false;
-				client.wantWrite = false;
-				return;
-			}
-		}
-	}
-=======
       client.recvBuffer.erase(0, pos + 4); // retirer la partie headers du buffer "...\r\n\r\n"
->>>>>>> origin/Guilhem
 
       if (client.bodyExpected == 0) // pas de Content-Length, en gros pas un POST
       {
@@ -165,21 +152,6 @@ void TCPserver::ReadfromClient(Client &client)
     client.request.body.append(client.recvBuffer);
     client.bodyReceived += client.recvBuffer.size();
 
-<<<<<<< HEAD
-		if (client.bodyReceived >= client.bodyExpected)
-		{
-			client.request.bodyComplete = true;
-    		if (client.request.body.size() > client.bodyExpected) // trimmer truc en trop
-			{
-        		client.request.body.resize(client.bodyExpected);
-			}
-			// body complet -> faut traiter requete
-			client.state = HANDLE_REQUEST;
-			client.wantRead = false;
-			return;
-		}
-	}
-=======
     client.recvBuffer.clear();
 
     if (client.bodyReceived >= client.bodyExpected) {
@@ -192,5 +164,4 @@ void TCPserver::ReadfromClient(Client &client)
       return;
     }
   }
->>>>>>> origin/Guilhem
 }

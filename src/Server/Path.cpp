@@ -25,7 +25,7 @@ static std::string normalizeLoc(std::string loc)
     return loc;
 }
 
-static std::string joinPath(std::string a, const std::string &b)
+static std::string gab_joinPath(std::string a, const std::string &b)
 {
     if (a.empty()) return b;
     if (b.empty()) return a;
@@ -69,7 +69,7 @@ std::string TCPserver::buildFullPath(const std::string &requestPath,
         // sinon "/kapouetX" => on ne touche pas
     }
 
-    return joinPath(root, remainder);
+    return gab_joinPath(root, remainder);
 }
 
 

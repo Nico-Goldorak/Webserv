@@ -437,4 +437,5 @@ void TCPserver::handleCgiIo(int fd, short revents) {
       buildAndSendCgiResponse(cl, out);
     }
   }
+ }
 }

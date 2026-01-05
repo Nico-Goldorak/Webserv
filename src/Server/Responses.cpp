@@ -105,7 +105,7 @@ static std::string findErrorPageValue(const Block &block, int status)
     return "";
 }
 
-static std::string joinPath(std::string a, std::string b)
+static std::string gab_joinPath(std::string a, std::string b)
 {
     if (a.empty()) return b;
     if (b.empty()) return a;
@@ -135,7 +135,7 @@ static std::string resolveErrorPageFsPath(const Client &client, const std::strin
 
     std::string candidate = value;
     // value peut être "/errors/404.html"
-    candidate = joinPath(root, candidate);
+    candidate = gab_joinPath(root, candidate);
 
     if (isRegularFile(candidate))
         return candidate;

@@ -6,11 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-<<<<<<< HEAD
-/*   Updated: 2026/01/04 18:05:19 by gnyssens         ###   ########.fr       */
-=======
-/*   Updated: 2025/12/23 15:21:03 by gnyssens         ###   ########.fr       */
->>>>>>> origin/Guilhem
+/*   Updated: 2026/01/05 15:13:48 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,10 +26,7 @@
 #include <string.h>
 #include <sys/select.h>
 #include <sys/socket.h>
-<<<<<<< HEAD
-=======
 #include <sys/stat.h>
->>>>>>> origin/Guilhem
 #include <sys/types.h>
 #include <unistd.h>
 #include <string.h>
@@ -83,25 +76,11 @@ struct Client {
   bool wantRead;
   bool wantWrite;
   const Block *serverBlock;
-<<<<<<< HEAD
-  bool keepAlive; //p-e retirer
-=======
   bool keepAlive; // p-e retirer
->>>>>>> origin/Guilhem
 
   // rajout gab
   const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
   HttpRequest request;        // parsed request data
-<<<<<<< HEAD
-  ClientState state;   // enum
-  size_t bodyExpected; // Content-Length
-  size_t bodyReceived; // to track when body is complete
-  int listenerFd; // fd du listener qui a accepté ce client^
-
-  time_t lastActivity;
-  
-  // HttpResponse response; ???
-=======
   ClientState state;          // enum
   size_t bodyExpected;        // Content-Length (0 if none)
   size_t bodyReceived;        // used for Content-Length bodies
@@ -112,7 +91,6 @@ struct Client {
   time_t lastActivity;
 
   // HttpResponse response; ??? -> teammate's responsibility
->>>>>>> origin/Guilhem
 };
 
 class TCPserver {
@@ -153,14 +131,9 @@ private:
   void acceptNewClient(int listenFd);
   void parseRequestLineAndHeaders(Client &client, const std::string &headersPart);
   void ReadfromClient(Client &client);
-<<<<<<< HEAD
-  const Block* chooseServerBlock(Client &client);
-  const Block* findLocationBlock(const Block &serverBlock, const std::string &path);
-=======
   const Block *chooseServerBlock(Client &client);
   const Block *findLocationBlock(const Block &serverBlock, const std::string &path);
   void readChunkedBody(Client &client);
->>>>>>> origin/Guilhem
   bool isMethodAllowed(const Client &client) const;
   std::string getRoot(const Client &client) const;
   std::string buildFullPath(const std::string &requestPath, const std::string &root, const std::string &locationPrefix) const;
