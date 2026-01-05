@@ -7,6 +7,7 @@ void TCPserver::run() {
 
   while (true) {
     std::vector<struct pollfd> pfds;
+    // init server, client and CGI fds
     init_pollfds(pfds);
     if (pfds.empty())
       continue;
@@ -15,27 +16,25 @@ void TCPserver::run() {
     if (ready < 0)
       throw std::runtime_error("poll() failed");
 
-    // ---- timeout sweep (même si ready == 0) ----
     time_t now = time(NULL);
     for (std::map<int, Client>::iterator it = _clients.begin(); it != _clients.end();) {
       int fd = it->first;
       Client &cl = it->second;
 
       if (now - cl.lastActivity > CLIENT_TIMEOUT_S) {
-        ++it; // avancer avant erase
+        ++it;
         closeClientConnexion(fd);
         continue;
       }
       ++it;
     }
 
-    // ---- accept new clients ----
     for (size_t i = 0; i < _listeners.size(); ++i) {
       if (pfds[i].revents & POLLIN)
         acceptNewClient(pfds[i].fd);
     }
 
-    // ---- handle client sockets + CGI pipes ----
+    // client + CGI management loop
     for (size_t i = _listeners.size(); i < pfds.size(); ++i) {
       int fd = pfds[i].fd;
       short revents = pfds[i].revents;
@@ -43,7 +42,7 @@ void TCPserver::run() {
       if (revents == 0)
         continue;
 
-      // 1) client socket ?
+      // 1) client
       std::map<int, Client>::iterator it = _clients.find(fd);
       if (it != _clients.end()) {
         Client &client = it->second;
@@ -72,44 +71,8 @@ void TCPserver::run() {
 
         continue;
       }
-
-      // 2) sinon: CGI pipe fd ?
-      CGI *cgi = findCgiByFd(fd);
-      if (cgi) {
-        Client &cl = cgi->getClient();
-        cl.lastActivity = now;
-
-        // Ne traite PAS POLLHUP comme fatal ici:
-        // sur stdout CGI, POLLHUP peut apparaître quand le child ferme le pipe,
-        // mais on veut encore lire les derniers bytes.
-        if (revents & (POLLERR | POLLNVAL)) {
-          cleanupCgiForClient(cl);
-          generateErrorResponse(cl, 500);
-          continue;
-        }
-
-        handleCgiIo(fd, revents);
-
-        if (cgi->isFinished()) {
-          bool err = cgi->hasError() || (cgi->getExitStatus() != 0);
-
-          std::string out;
-          try {
-            out = getCgiOutputForClient(cl); // delete + erase CGI
-          } catch (...) {
-            generateErrorResponse(cl, 500);
-            continue;
-          }
-
-          if (err)
-            generateErrorResponse(cl, 500);
-          else
-            buildAndSendCgiResponse(cl, out);
-        }
-        continue;
-      }
-
-      // 3) fd inconnu: ignore
+      // 2) CGI
+      handleCgiIo(fd, revents);
     }
   }
 }

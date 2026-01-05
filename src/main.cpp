@@ -25,7 +25,6 @@ int main(int argc, char const *argv[]) {
   }
 
   try {
-    // Nico TODO: Bug in parseKeys()
     Config config(config_path);
     config.debugPrintConfig();
     TCPserver server(config);
@@ -37,7 +36,6 @@ int main(int argc, char const *argv[]) {
                 << "' port=" << listeners[i].port
                 << " fd=" << listeners[i].fd << std::endl;
     }
-    // Gab TODO: Focus on .run(), add up to TCPserver or create your own class (TCPserver prefered)
     server.run();
   } catch (const std::exception &e) {
     std::cerr << "Fatal error: " << e.what() << std::endl;

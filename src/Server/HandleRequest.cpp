@@ -243,7 +243,7 @@ void TCPserver::handleRequest(Client &client) {
 
   // stat() on the resolved path
   struct stat st;
-  if (stat(fullPath.c_str(), &st) < 0 || !S_ISREG(st.st_mode)) {
+  if (stat(fullPath.c_str(), &st) < 0) {
     generateErrorResponse(client, 404);
     return;
   }
@@ -251,7 +251,7 @@ void TCPserver::handleRequest(Client &client) {
   // Si directory: redirect + index/autoindex
   if (S_ISDIR(st.st_mode)) {
     // 7.1) Si URL ne finit pas par '/', on redirect (comportement “browser-friendly”)
-    if (pathOnly[pathOnly.size() - 1] != '/') {
+    if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] != '/') {
       std::string location = pathOnly + "/";
       if (!queryString.empty())
         location += "?" + queryString;
@@ -286,6 +286,12 @@ void TCPserver::handleRequest(Client &client) {
     }
 
     generateErrorResponse(client, 403);
+    return;
+  }
+
+  // Ni dossier ni fichier régulier -> 404
+  if (!S_ISREG(st.st_mode)) {
+    generateErrorResponse(client, 404);
     return;
   }
 
