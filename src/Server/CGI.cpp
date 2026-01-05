@@ -120,10 +120,6 @@ std::vector<std::string> buildCgiEnv(const Client &client, const std::string &sc
   return env;
 }
 
-// =====================
-//       CGI methods
-// =====================
-
 CGI::CGI(Client &client,
          const std::string &interpreterPath,
          const std::string &scriptPath,
@@ -134,7 +130,7 @@ CGI::CGI(Client &client,
   startProcess(interpreterPath, scriptPath, queryString);
 
   if (!client.request.body.empty()) {
-    _toCgi = client.request.body; // maybe use .swap() if Gab doesn t need request.body once CGI detected
+    _toCgi = client.request.body;
     _writingBody = true;
   }
 }
@@ -178,9 +174,18 @@ void CGI::startProcess(const std::string &interpreterPath,
     close(stdoutPipe[0]);
     close(stdoutPipe[1]);
 
+    std::string scriptName = scriptPath;
+    std::string::size_type lastSlash = scriptPath.rfind('/');
+    if (lastSlash != std::string::npos) {
+      std::string dir = scriptPath.substr(0, lastSlash);
+      if (!dir.empty())
+        chdir(dir.c_str());
+      scriptName = scriptPath.substr(lastSlash + 1);
+    }
+
     std::vector<char *> argv;
     argv.push_back(const_cast<char *>(interpreterPath.c_str()));
-    argv.push_back(const_cast<char *>(scriptPath.c_str()));
+    argv.push_back(const_cast<char *>(scriptName.c_str()));
     argv.push_back(0);
 
     std::vector<std::string> envStrings = buildCgiEnv(*_client, scriptPath, queryString);
@@ -189,15 +194,8 @@ void CGI::startProcess(const std::string &interpreterPath,
       envp.push_back(const_cast<char *>(envStrings[i].c_str()));
     envp.push_back(0);
 
-    std::string::size_type lastSlash = scriptPath.rfind('/');
-    if (lastSlash != std::string::npos) {
-      std::string dir = scriptPath.substr(0, lastSlash);
-      if (!dir.empty())
-        chdir(dir.c_str());
-    }
-
     execve(interpreterPath.c_str(), &argv[0], &envp[0]);
-    _exit(1); // execve failed
+    _exit(1);
   }
 
   // ========================
@@ -257,11 +255,9 @@ void CGI::writeBody(int fd, short revents) {
 
   ssize_t written = write(_stdinFd, _toCgi.data(), _toCgi.size());
   if (written < 0) {
-    // on retentera (pas de errno)
     return;
   }
   if (written == 0) {
-    // improbable en pipe non-bloquant, mais on sécurise
     close(_stdinFd);
     _stdinFd = -1;
     _writingBody = false;
