@@ -3,13 +3,14 @@
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+         #
+#    By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2025/06/06 12:20:22 by nicolive          #+#    #+#              #
-#    Updated: 2025/11/13 13:43:54 by nicolive         ###   ########.fr        #
+#    Updated: 2026/01/08 19:54:19 by gnyssens         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
-NAME        = webserv
+
+NAME = webserv
 
 SRC_DIR     = src
 INC_DIR     = inc
@@ -41,6 +42,7 @@ SRC         = \
     $(SRC_DIR)/Server/ReadFromClient.cpp \
     $(SRC_DIR)/Server/Responses.cpp \
     $(SRC_DIR)/Server/RunServer.cpp \
+	$(SRC_DIR)/Server/Serverutils.cpp \
     $(SRC_DIR)/Server/WriteToClient.cpp
 
 OBJ         = $(SRC:$(SRC_DIR)/%.cpp=$(OBJ_DIR)/%.o)

@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/05 15:13:48 by gnyssens         ###   ########.fr       */
+/*   Updated: 2026/01/08 19:43:39 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -147,6 +147,7 @@ private:
 };
 
 void buildAndSendCgiResponse(Client &cl, const std::string &out);
+size_t getMaxBodySizeFromConfig(const Block *loc, const Block *srv);
 
 // Helpers to navigate key/value pairs
 const key *findKey(const Block &block, const std::string &name);                   // TODO:

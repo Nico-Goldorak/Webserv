@@ -2,7 +2,7 @@
 #include "../../inc/Server/TCPserver.hpp"
 #include "../../inc/temp.hpp" // header miteux ?
 
-int ft_atoi(const char *str) {
+static int ft_atoi(const char *str) {
   int sign;
   long res;
   long buff;
