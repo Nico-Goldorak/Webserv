@@ -31,6 +31,7 @@
 #include <unistd.h>
 
 #include "../config/Config.hpp"
+#include "../utils/utils.hpp"
 
 class CGI;
 
@@ -56,7 +57,6 @@ struct HttpRequest {
 
 enum ClientState {
   READ_REQUEST,
-  PARSE_REQUEST,
   HANDLE_REQUEST,
   WAIT_CGI,
   SEND_RESPONSE,
@@ -70,21 +70,16 @@ struct Client {
   bool wantRead;
   bool wantWrite;
   const Block *serverBlock;
-  bool keepAlive; // p-e retirer
 
-  // rajout gab
   const Block *locationBlock; // determined after parsing the request path (== sous-block en fonction du path/url dans la requete http)
   HttpRequest request;        // parsed request data
   ClientState state;          // enum
   size_t bodyExpected;        // Content-Length (0 if none)
   size_t bodyReceived;        // used for Content-Length bodies
   bool chunked;               // true if Transfer-Encoding: chunked
-  size_t chunkBytesRemaining; // remaining bytes in current chunk
   int listenerFd;             // fd du listener qui a accepté ce client^
 
   time_t lastActivity;
-
-  // HttpResponse response; ??? -> teammate's responsibility
 };
 
 class TCPserver {

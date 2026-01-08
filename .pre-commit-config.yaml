@@ -1,0 +1,10 @@
+repos:
+  - repo: local
+    hooks:
+      - id: clang-format
+        name: clang-format (C/C++)
+        entry: clang-format
+        language: system
+        types: [c, c++]
+        args: [-i]
+        require_serial: true

@@ -1,13 +1,7 @@
-
 #include "../../inc/Server/TCPserver.hpp"
+#include "../../inc/utils/utils.hpp"
 
-static std::string toStr(size_t n) {
-  std::ostringstream oss;
-  oss << n;
-  return oss.str();
-}
-
-static std::string reasonPhrase(int status) {
+std::string reasonPhrase(int status) {
   switch (status) {
   case 200:
     return "OK";
@@ -32,6 +26,12 @@ static std::string reasonPhrase(int status) {
   default:
     return "Error";
   }
+}
+
+static std::string toStr(size_t n) {
+  std::ostringstream oss;
+  oss << n;
+  return oss.str();
 }
 
 static void sendRawResponse(Client &client, int status,

@@ -134,7 +134,6 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.wantRead = true;
     c.wantWrite = false;
     c.serverBlock = NULL; // TODO: find which Listener (server) this belongs to
-    c.keepAlive = false;  // p-e pas nécessaire
 
     // rajout gab
     c.locationBlock = NULL; // update apres parsing requete
@@ -142,7 +141,6 @@ void TCPserver::acceptNewClient(int listenFd) {
     c.bodyExpected = 0;     // stock la valeur de Content-Length
     c.bodyReceived = 0;     // mise à jour au fur et à mesure des recv()
     c.chunked = false;
-    c.chunkBytesRemaining = 0;
     c.request.bodyComplete = false;
     c.request.headersComplete = false;
     c.listenerFd = listenFd;
