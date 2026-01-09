@@ -6,23 +6,19 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/12/03 20:27:24 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/09 13:40:55 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../../inc/config/Config.hpp"
 
-
-Config::Config(const std::string filename) 
-{
-	if(!isConfigFileValid(filename))
+Config::Config(const std::string filename) {
+	if (!isConfigFileValid(filename))
 		throw std::runtime_error("Type file for config not valid, expecting .conf file");
 	parseConfig(filename);
 }
-	
-Config::~Config()
-{
-	
+
+Config::~Config() {
 }
 
 
@@ -55,12 +51,12 @@ void Config::parseConfig(const std::string filename)
 			throw std::runtime_error("Unexpected token: " + tokens[pos]);
 		}
 	}
+	// checkDuplicatePort(_listeningPorts);
 }
 
-
 std::vector<std::string> Config::tokenization(const std::string &content) {
-	std::vector<std::string> tokens;
-	std::string token;
+  std::vector<std::string> tokens;
+  std::string token;
 
 	for (size_t i = 0; i < content.size(); ++i) 
 	{
@@ -188,8 +184,8 @@ key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos, Block &bloc
 	if (pos == tokens.size() || tokens[pos] != ";")
 		throw std::runtime_error("Expected ';' after directive: " + keys.name);
 
-	++pos;
-	return keys;
+  ++pos;
+  return keys;
 }
 
 static std::string indentString(int indent) {
@@ -205,7 +201,7 @@ static void printBlock(const Block &block, int indent = 0) {
     std::cout << tab << "Block: " << block.name << std::endl;
 
     if (!block.paths.empty()) {
-        std::cout << tab << "Paths: ";
+        std::cout << tab << tab << "Paths: ";
         for (size_t i = 0; i < block.paths.size(); i++) {
             std::cout << block.paths[i] << " ";
         }
@@ -215,7 +211,7 @@ static void printBlock(const Block &block, int indent = 0) {
     for (size_t i = 0; i < block.keys.size(); i++) {
         const key &k = block.keys[i];
 
-        std::cout << tab << "Key: " << k.name << " = ";
+        std::cout << tab <<tab << "Key: " << k.name << " = ";
 
         for (size_t j = 0; j < k.values.size(); j++) {
             std::cout << k.values[j] << " ";
@@ -234,3 +230,4 @@ void Config::debugPrintConfig() const {
         printBlock(_servers[i], 0);
     }
 }
+

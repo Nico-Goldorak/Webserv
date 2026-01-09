@@ -29,3 +29,21 @@ std::string intToStr(const int &value)
 	std::string str = ss.str();
 	return str;
 }
+
+std::string joinPath(std::string a, std::string b)
+{
+	if (a.empty())
+		return b;
+	if (b.empty())
+		return a;
+
+	bool aSlash = (a[a.size() - 1] == '/');
+	bool bSlash = (b[0] == '/');
+
+	if (aSlash && bSlash)
+		a.erase(a.size() - 1);
+	else if (!aSlash && !bSlash)
+		a += "/";
+
+	return a + b;
+}

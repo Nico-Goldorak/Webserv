@@ -3,51 +3,41 @@
 /*                                                        :::      ::::::::   */
 /*   main.cpp                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
+/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 16:56:24 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/24 14:40:56 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/09 13:03:45 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "temp.hpp"
+#include <iostream>
+#include <stdexcept>
+#include "../inc/config/Config.hpp"
+#include "../inc/Server/TCPserver.hpp"
 
-int main(int argc, char const *argv[])
+int main(int ac, char **av)
 {
-	std::string config_path;
-	if (argc == 1)
-		config_path = DEFAULT_CONFIG_PATH;
-	else if (argc == 2)
-		config_path = argv[1];
-	else 
-	{
-		std::cerr << "Error : too many arguments" << std::endl;
-		return 1;
-	}
-	
-	try
-	{
-		Config config(config_path);
-		config.debugPrintConfig();
-		// setup_serverSocket(config);
-		// int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+    if (ac != 2)
+    {
+        std::cerr << "Usage: ./webserv <config_file>\n";
+        return 1;
+    }
 
-		// sockaddr_in serverAddress;
-		// serverAddress.sin_family = AF_INET;
-		// serverAddress.sin_port = htons(config.getListeningPorts()[0]);
-		// serverAddress.sin_addr.s_addr = INADDR_ANY; //(127.0.0.1)
-		
-		// bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress));
-		// listen(serverSocket, 5);
-		// int clientSocket = accept(serverSocket, NULL, NULL);
-
-		// char buffer[1024] = {0};
-		// recv(clientSocket, buffer, sizeof(buffer), 0);
-		// std::cout << "Message from client: " << buffer << std::endl;
-	}
-	catch(const std::exception& e)
-	{
-		std::cerr << e.what() << '\n';
-	}
-	return 0;
+    try
+    {
+        Config cfg(av[1]);       // parse + checks
+		cfg.debugPrintConfig();
+        TCPserver srv(cfg);      // build listeners/servers
+        srv.init();              // socket/bind/listen
+        std::cout << "webserv: running with config: " << av[1] << std::endl;
+        srv.run();               // poll loop (never returns)
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "webserv: fatal error: " << e.what() << std::endl;
+        return 1;
+    }
+    return 0;
 }
+
+
