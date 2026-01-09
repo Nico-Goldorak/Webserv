@@ -13,25 +13,25 @@
 #include "../../inc/config/Config.hpp"
 
 bool Config::isConfigFileValid(const std::string filename) {
-    std::string extension = ".conf";
-    if (filename.length() >= extension.length()) {
-        if (filename.compare(filename.length() - extension.length(),
-                             extension.length(), extension) == 0)
-            return true;
-    }
-    return false;
+	std::string extension = ".conf";
+	if (filename.length() >= extension.length()) {
+		if (filename.compare(filename.length() - extension.length(),
+							 extension.length(), extension) == 0)
+			return true;
+	}
+	return false;
 }
 
 void Config::checkDuplicatePort(const std::vector<int> &_listeningPorts) {
-    std::string errors;
-    int port1;
-    int port2;
-    for (size_t i = 0; i < _listeningPorts.size() - 1; i++) {
-        port1 = _listeningPorts[i];
-        for (size_t j = i + 1; j < _listeningPorts.size(); j++) {
-            port2 = _listeningPorts[j];
-            if (port1 == port2)
-                errors += intToStr(port1) + " ";
-        }
-    }
+	std::string errors;
+	int port1;
+	int port2;
+	for (size_t i = 0; i < _listeningPorts.size() - 1; i++) {
+		port1 = _listeningPorts[i];
+		for (size_t j = i + 1; j < _listeningPorts.size(); j++) {
+			port2 = _listeningPorts[j];
+			if (port1 == port2)
+				errors += intToStr(port1) + " ";
+		}
+	}
 }
