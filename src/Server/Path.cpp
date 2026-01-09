@@ -1,21 +1,6 @@
 
 #include "../../inc/Server/TCPserver.hpp"
 
-std::string TCPserver::getRoot(const Client &client) const {
-    const key *k;
-
-    k = findKey(*client.locationBlock, "root");
-    if (k && !k->values.empty())
-        return k->values[0];
-
-    k = findKey(*client.serverBlock, "root");
-    if (k && !k->values.empty())
-        return k->values[0];
-
-    // throw error ?
-    return "";
-}
-
 static std::string normalizeLoc(std::string loc) {
     if (loc.empty())
         return "/";

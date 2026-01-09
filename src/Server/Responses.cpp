@@ -43,22 +43,6 @@ static bool readFileBinary(const std::string &path, std::string &out) {
     return true;
 }
 
-static std::string getRootSafe(const Client &client) {
-    const key *k = NULL;
-
-    if (client.locationBlock) {
-        k = findKey(*client.locationBlock, "root");
-        if (k && !k->values.empty())
-            return k->values[0];
-    }
-    if (client.serverBlock) {
-        k = findKey(*client.serverBlock, "root");
-        if (k && !k->values.empty())
-            return k->values[0];
-    }
-    return "";
-}
-
 // error_page 404 /errors/404.html;
 // error_page 500 502 503 /errors/50x.html;
 static std::string findErrorPageValue(const Block &block, int status) {
@@ -109,7 +93,7 @@ static std::string resolveErrorPageFsPath(const Client &client,
         return value;
 
     // sinon, on l'interprète comme un chemin "dans le root"
-    std::string root = getRootSafe(client);
+    std::string root = getRoot(client);
     if (root.empty())
         return "";
 

@@ -122,7 +122,6 @@ class TCPserver {
                                    const std::string &path);
     void readChunkedBody(Client &client);
     bool isMethodAllowed(const Client &client) const;
-    std::string getRoot(const Client &client) const;
     std::string buildFullPath(const std::string &requestPath,
                               const std::string &root,
                               const std::string &locationPrefix) const;
@@ -141,5 +140,6 @@ const key *findKey(const Block &block, const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block,
                                          const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);
+std::string getRoot(const Client &client);
 
 #endif
