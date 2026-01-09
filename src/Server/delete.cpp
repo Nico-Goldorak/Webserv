@@ -13,7 +13,6 @@ static void sendHtml(Client &client, int status, const std::string &body) {
                          "Connection: close\r\n\r\n";
 
     client.sendBuffer = header + body;
-    client.wantWrite = true;
     client.state = SEND_RESPONSE;
 }
 

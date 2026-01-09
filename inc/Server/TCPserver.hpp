@@ -48,8 +48,7 @@ struct HttpRequest {
     std::string target;  // URL demandée par le client
     std::string version; // souvent: HTTP/1.1
 
-    std::map<std::string, std::string>
-        headers; // dictionnaire de headers (par ex. `Host: localhost:8080`)
+    std::map<std::string, std::string> headers;
     std::string body; // surtout utile pr POST
 
     bool headersComplete; // devient true quand "\r\n\r\n"
@@ -58,9 +57,7 @@ struct HttpRequest {
 
 enum ClientState {
     READ_REQUEST,
-    PARSE_REQUEST,
     HANDLE_REQUEST,
-    WAIT_CGI,
     SEND_RESPONSE,
     CLOSE_CONNECTION
 };
@@ -69,26 +66,20 @@ struct Client {
     int fd;
     std::string recvBuffer;
     std::string sendBuffer;
-    bool wantRead;
-    bool wantWrite;
     const Block *serverBlock;
-    bool keepAlive; // p-e retirer
+    bool keepAlive;
 
-    // rajout gab
-    const Block *locationBlock; // determined after parsing the request path (==
-                                // sous-block en fonction du path/url dans la
-                                // requete http)
-    HttpRequest request;        // parsed request data
-    ClientState state;          // enum
-    size_t bodyExpected;        // Content-Length (0 if none)
-    size_t bodyReceived;        // used for Content-Length bodies
-    bool chunked;               // true if Transfer-Encoding: chunked
-    size_t chunkBytesRemaining; // remaining bytes in current chunk
-    int listenerFd;             // fd du listener qui a accepté ce client^
+    const Block *locationBlock;
+
+    HttpRequest request;
+    ClientState state;
+    size_t bodyExpected;
+    size_t bodyReceived;
+    bool chunked;
+    size_t chunkBytesRemaining;
+    int listenerFd;
 
     time_t lastActivity;
-
-    // HttpResponse response; ??? -> teammate's responsibility
 };
 
 class TCPserver {
@@ -104,26 +95,23 @@ class TCPserver {
     void startCgiForClient(Client &client, const std::string &interpreterPath,
                            const std::string &scriptPath,
                            const std::string &queryString);
-    bool isCgiFinishedForClient(const Client &client) const;
     std::string getCgiOutputForClient(const Client &client);
 
   private:
     const Config &_config;
     std::vector<Listener> _listeners;
-    std::map<int, Client> _clients; // fd, client
-    std::map<int, CGI *> _cgis;     // key: CGI stdout fd
+    std::map<int, Client> _clients;
+    std::map<int, CGI *> _cgis;
 
     CGI *findCgiByFd(int fd);
-    const CGI *findCgiByFd(int fd) const;
     void cleanupCgiForClient(const Client &client);
     void handleCgiIo(int fd, short revents);
+    void buildAndSendCgiResponse(Client &cl, const std::string &out);
 
-    // Listener (Server) stuff -> init ()
-    void initListeners();          // maps out port:host listeners for server
-    void createListeningSockets(); // inits sockets for each port:host
+    void initListeners();
+    void createListeningSockets();
     void closeAllSockets();
 
-    // Client (browser) <--TCP connexion--> Server stuff -> run()
     void init_pollfds(std::vector<struct pollfd> &pfds);
     void acceptNewClient(int listenFd);
     void parseRequestLineAndHeaders(Client &client,
@@ -147,13 +135,9 @@ class TCPserver {
     void closeClientConnexion(int fd);
 };
 
-void buildAndSendCgiResponse(Client &cl, const std::string &out);
 size_t getMaxBodySizeFromConfig(const Block *loc, const Block *srv);
 
-// Helpers to navigate key/value pairs
 const key *findKey(const Block &block, const std::string &name); // TODO:
-std::vector<const key *> findAllKeys(const Block &block,
-                                     const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block,
                                          const std::string &name);
 std::vector<int> getIntValues(const Block &block, const std::string &name);

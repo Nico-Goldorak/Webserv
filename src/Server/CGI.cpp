@@ -337,15 +337,6 @@ void TCPserver::startCgiForClient(Client &client,
     _cgis.insert(std::make_pair(cgi->getStdoutFd(), cgi));
 }
 
-bool TCPserver::isCgiFinishedForClient(const Client &client) const {
-    for (std::map<int, CGI *>::const_iterator it = _cgis.begin();
-         it != _cgis.end(); ++it) {
-        if (&it->second->getClient() == &client && it->second->isFinished())
-            return true;
-    }
-    return false;
-}
-
 std::string TCPserver::getCgiOutputForClient(const Client &client) {
     for (std::map<int, CGI *>::iterator it = _cgis.begin(); it != _cgis.end();
          ++it) {
@@ -367,15 +358,6 @@ CGI *TCPserver::findCgiByFd(int fd) {
     }
     return 0;
 }
-
-// const CGI *TCPserver::findCgiByFd(int fd) const {
-//   for (std::map<int, CGI *>::const_iterator it = _cgis.begin(); it !=
-//   _cgis.end(); ++it) {
-//     if (it->second->ownsFd(fd))
-//       return it->second;
-//   }
-//   return 0;
-// }
 
 void TCPserver::cleanupCgiForClient(const Client &client) {
     for (std::map<int, CGI *>::iterator it = _cgis.begin();

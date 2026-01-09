@@ -54,7 +54,6 @@ static void sendSimpleResponse(Client &client, int status,
                          extraHeaders + "\r\n";
 
     client.sendBuffer = header + body;
-    client.wantWrite = true;
     client.state = SEND_RESPONSE;
 }
 
@@ -255,9 +254,6 @@ void TCPserver::handleRequest(Client &client) {
 
         try {
             startCgiForClient(client, interpreter, fullPath, queryString);
-            client.wantRead = false;
-            client.wantWrite = false;
-            client.state = WAIT_CGI;
             client.lastActivity = time(NULL);
             return;
         } catch (...) {

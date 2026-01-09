@@ -53,6 +53,5 @@ void TCPserver::handleGET(Client &client, const std::string &path) {
                          "Connection: close\r\n\r\n";
 
     client.sendBuffer = header + body;
-    client.wantWrite = true;
     client.state = SEND_RESPONSE;
 }

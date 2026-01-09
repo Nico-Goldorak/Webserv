@@ -23,7 +23,6 @@ static void sendRawResponse(Client &client, int status, const std::string &body,
                          extraHeaders + "\r\n";
 
     client.sendBuffer = header + body;
-    client.wantWrite = true;
     client.state = SEND_RESPONSE;
 }
 

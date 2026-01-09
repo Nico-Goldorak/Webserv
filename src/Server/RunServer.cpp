@@ -15,27 +15,13 @@ void TCPserver::run() {
         if (ready < 0)
             throw std::runtime_error("poll() failed");
 
-        // ---- timeout sweep (même si ready == 0) ----
-        time_t now = time(NULL);
-        for (std::map<int, Client>::iterator it = _clients.begin();
-             it != _clients.end();) {
-            int fd = it->first;
-            Client &cl = it->second;
-
-            if (now - cl.lastActivity > CLIENT_TIMEOUT_S) {
-                ++it; // avancer avant erase
-                closeClientConnexion(fd);
-                continue;
-            }
-            ++it;
-        }
-
         for (size_t i = 0; i < _listeners.size(); ++i) {
             if (pfds[i].revents & POLLIN)
                 acceptNewClient(pfds[i].fd);
         }
 
         // client + CGI management loop
+        time_t now = time(NULL);
         for (size_t i = _listeners.size(); i < pfds.size(); ++i) {
             int fd = pfds[i].fd;
             short revents = pfds[i].revents;
@@ -48,27 +34,19 @@ void TCPserver::run() {
             if (it != _clients.end()) {
                 Client &client = it->second;
 
-                if (client.state == CLOSE_CONNECTION) {
+                if (client.state == CLOSE_CONNECTION ||
+                    now - client.lastActivity > CLIENT_TIMEOUT_S ||
+                    revents & (POLLERR | POLLHUP | POLLNVAL))
                     closeClientConnexion(fd);
-                    continue;
-                }
 
-                if (revents & (POLLERR | POLLHUP | POLLNVAL)) {
-                    closeClientConnexion(fd);
-                    continue;
-                }
-
-                if ((revents & POLLIN) && client.wantRead)
+                if (client.state == READ_REQUEST && (revents & POLLIN))
                     ReadfromClient(client);
 
                 if (client.state == HANDLE_REQUEST)
                     handleRequest(client);
 
-                if ((revents & POLLOUT) && client.wantWrite)
+                if (client.state == SEND_RESPONSE && (revents & POLLOUT))
                     WritetoClient(client);
-
-                if (client.state == CLOSE_CONNECTION)
-                    closeClientConnexion(fd);
 
                 continue;
             }
@@ -96,9 +74,9 @@ void TCPserver::init_pollfds(std::vector<struct pollfd> &pfds) {
         struct pollfd p;
         p.fd = it->first;
         p.events = 0;
-        if (it->second.wantRead)
+        if (it->second.state == READ_REQUEST)
             p.events |= POLLIN; // |= is "OR" bitwise op.
-        if (it->second.wantWrite && !it->second.sendBuffer.empty())
+        if (it->second.state == SEND_RESPONSE && !it->second.sendBuffer.empty())
             p.events |= POLLOUT;
         p.revents = 0;
         pfds.push_back(p);
@@ -134,10 +112,7 @@ void TCPserver::acceptNewClient(int listenFd) {
         c.fd = clientFd;
         c.recvBuffer.clear();
         c.sendBuffer.clear();
-        c.wantRead = true;
-        c.wantWrite = false;
-        c.serverBlock =
-            NULL; // TODO: find which Listener (server) this belongs to
+        c.serverBlock = NULL;
 
         // rajout gab
         c.locationBlock = NULL; // update apres parsing requete

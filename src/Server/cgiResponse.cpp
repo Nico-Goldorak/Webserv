@@ -3,7 +3,7 @@
 #include "../../inc/Server/TCPserver.hpp"
 #include "../../inc/temp.hpp"
 
-void buildAndSendCgiResponse(Client &cl, const std::string &out) {
+void TCPserver::buildAndSendCgiResponse(Client &cl, const std::string &out) {
     int status = 200;
     std::string contentType = "text/html";
     std::string extraHeaders;
@@ -46,7 +46,5 @@ void buildAndSendCgiResponse(Client &cl, const std::string &out) {
         << extraHeaders << "\r\n";
 
     cl.sendBuffer = oss.str() + body;
-    cl.wantWrite = true;
-    cl.wantRead = false;
     cl.state = SEND_RESPONSE;
 }
