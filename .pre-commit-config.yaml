@@ -5,6 +5,6 @@ repos:
         name: clang-format (C/C++)
         entry: clang-format
         language: system
-        types: [c, c++]
+        types_or: [c, c++]
         args: [-i]
         require_serial: true
