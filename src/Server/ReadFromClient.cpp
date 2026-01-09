@@ -1,8 +1,12 @@
-#include "../../inc/temp.hpp"
+
+#include "../../inc/Server/TCPserver.hpp"
+#include "../../inc/temp.hpp" // header miteux ?
 
 void TCPserver::parseRequestLineAndHeaders(Client &client,
                                            const std::string &headersPart) {
-    std::istringstream stream(headersPart);
+    std::istringstream stream(
+        headersPart); // 'faux' fichier stocké en flux (string), permets de lire
+                      // line by line
     std::string line;
 
     std::getline(stream, line); // ex: "GET /index.html HTTP/1.1"
@@ -70,21 +74,26 @@ void TCPserver::ReadfromClient(Client &client) {
 
     client.lastActivity = time(NULL);
 
-    if (bytes == 0) {
+    if (bytes == 0) // recv = 0 → client a fermé proprement
+    {
         client.state = CLOSE_CONNECTION;
         client.wantRead = false;
         return;
     }
-    if (bytes < 0)
+    if (bytes < 0) // signifie probleme recv, errno interdit
         return;
     client.recvBuffer.append(buffer, bytes);
 
     if (!client.request.headersComplete) {
         size_t pos = client.recvBuffer.find("\r\n\r\n");
 
-        if (pos == std::string::npos)
+        if (pos == std::string::npos) // "\r\n\r\n" pas trouve
+        {
+            // pas encore 'trouvé' la fin des headers → attendre/accumuler plus
+            // de bytes
             return;
-        else {
+        } else {
+            // "\r\n\r\n" trouve ! -> fin des headers atteint
             client.request.headersComplete = true;
             std::string headersPart = client.recvBuffer.substr(
                 0, pos); // substr pr s'arreter à la fin des headers
@@ -96,9 +105,20 @@ void TCPserver::ReadfromClient(Client &client) {
                 client.wantWrite = true;
                 return;
             }
-            client.recvBuffer.erase(0, pos + 4);
 
-            if (client.bodyExpected == 0) {
+            if (client.state == SEND_RESPONSE) {
+                client.wantRead = false;
+                client.wantWrite = true;
+                return;
+            }
+
+            client.recvBuffer.erase(
+                0,
+                pos + 4); // retirer la partie headers du buffer "...\r\n\r\n"
+
+            if (client.bodyExpected ==
+                0) // pas de Content-Length, en gros pas un POST
+            {
                 client.request.bodyComplete = true;
                 client.state = HANDLE_REQUEST;
                 client.wantRead = false;
@@ -116,8 +136,10 @@ void TCPserver::ReadfromClient(Client &client) {
 
         if (client.bodyReceived >= client.bodyExpected) {
             client.request.bodyComplete = true;
-            if (client.request.body.size() > client.bodyExpected)
+            if (client.request.body.size() >
+                client.bodyExpected) // trimmer truc en trop
                 client.request.body.resize(client.bodyExpected);
+            // body complet -> faut traiter requete
             client.state = HANDLE_REQUEST;
             client.wantRead = false;
             return;

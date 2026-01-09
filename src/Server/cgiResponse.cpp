@@ -1,6 +1,7 @@
 
 #include "../../inc/Server/CGI.hpp"
 #include "../../inc/Server/TCPserver.hpp"
+#include "../../inc/temp.hpp"
 
 void buildAndSendCgiResponse(Client &cl, const std::string &out) {
     int status = 200;

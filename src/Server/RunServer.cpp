@@ -7,7 +7,6 @@ void TCPserver::run() {
 
     while (true) {
         std::vector<struct pollfd> pfds;
-        // init server, client and CGI fds
         init_pollfds(pfds);
         if (pfds.empty())
             continue;
@@ -16,6 +15,7 @@ void TCPserver::run() {
         if (ready < 0)
             throw std::runtime_error("poll() failed");
 
+        // ---- timeout sweep (même si ready == 0) ----
         time_t now = time(NULL);
         for (std::map<int, Client>::iterator it = _clients.begin();
              it != _clients.end();) {
@@ -23,7 +23,7 @@ void TCPserver::run() {
             Client &cl = it->second;
 
             if (now - cl.lastActivity > CLIENT_TIMEOUT_S) {
-                ++it;
+                ++it; // avancer avant erase
                 closeClientConnexion(fd);
                 continue;
             }

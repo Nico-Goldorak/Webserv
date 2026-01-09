@@ -1,5 +1,6 @@
 
 #include "../../inc/Server/TCPserver.hpp"
+#include "../../inc/config/Config.hpp"
 #include "../../inc/utils/utils.hpp"
 
 static bool isAutoindexOn(const Block *loc, const Block *srv) {
@@ -158,20 +159,20 @@ static std::string pickCgiInterpreter(const std::string &fsPath) {
 }
 
 void TCPserver::handleRequest(Client &client) {
-    // splitter target -> path + query
+    // Split target -> path + query
     std::string target = client.request.target;
     std::string pathOnly = target;
     std::string queryString;
 
-    size_t check = target.find('?');
-    if (check != std::string::npos) {
-        pathOnly = target.substr(0, check);
-        queryString = target.substr(check + 1);
+    size_t qpos = target.find('?');
+    if (qpos != std::string::npos) {
+        pathOnly = target.substr(0, qpos);
+        queryString = target.substr(qpos + 1);
     }
     if (pathOnly.empty())
         pathOnly = "/";
 
-    // choisir server block
+    // Choose server + location
     if (!client.serverBlock)
         client.serverBlock = chooseServerBlock(client);
     if (!client.serverBlock) {
@@ -179,18 +180,29 @@ void TCPserver::handleRequest(Client &client) {
         return;
     }
 
-    // sous-bloc location
     client.locationBlock = findLocationBlock(*client.serverBlock, pathOnly);
-    if (!client.locationBlock)
+    if (!client.locationBlock) {
         client.locationBlock = client.serverBlock;
+    }
 
-    // méthode autorisée ?
+    if (client.request.method ==
+        "POST") // rajout tardif : check body max de la config
+    {
+        size_t maxBody =
+            getMaxBodySizeFromConfig(client.locationBlock, client.serverBlock);
+        if (client.bodyExpected > maxBody) {
+            generateErrorResponse(client, 413);
+            return;
+        }
+    }
+
+    // Method allowed?
     if (!isMethodAllowed(client)) {
         generateErrorResponse(client, 405);
         return;
     }
 
-    // root
+    // Root + fullPath
     std::string root = getRoot(client);
     if (root.empty()) {
         generateErrorResponse(client, 500);
@@ -203,11 +215,13 @@ void TCPserver::handleRequest(Client &client) {
 
     std::string fullPath = buildFullPath(pathOnly, root, locPrefix);
     if (fullPath.empty()) {
-        generateErrorResponse(client, 403); // accès interdit / traversal
+        generateErrorResponse(client, 403);
         return;
     }
 
-    // NOTE: added redirections
+    const std::string &method = client.request.method;
+
+    // Config redirection: return 301 <url>
     const key *retKey = findKey(*client.locationBlock, "return");
     if (retKey) {
         if (retKey->values.size() < 2) {
@@ -215,84 +229,32 @@ void TCPserver::handleRequest(Client &client) {
             return;
         }
         const std::string &code = retKey->values[0];
-        const std::string &target = retKey->values[1];
+        const std::string &redirTarget = retKey->values[1];
         if (code != "301") {
             generateErrorResponse(client, 500);
             return;
         }
-        sendRedirect(client, target);
+        sendRedirect(client, redirTarget);
         return;
     }
 
-    // stat() on the resolved path
-    struct stat st;
-    if (stat(fullPath.c_str(), &st) < 0) {
-        generateErrorResponse(client, 404);
-        return;
-    }
-
-    // Si directory: redirect + index/autoindex
-    if (S_ISDIR(st.st_mode)) {
-        // 7.1) Si URL ne finit pas par '/', on redirect (comportement
-        // “browser-friendly”)
-        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] != '/') {
-            std::string location = pathOnly + "/";
-            if (!queryString.empty())
-                location += "?" + queryString;
-            sendRedirect(client, location);
-            return;
-        }
-
-        // 7.2) Tenter index
-        std::string indexFile =
-            getIndexFile(client.locationBlock, client.serverBlock);
-
-        std::string indexPath = fullPath;
-        if (!indexPath.empty() && indexPath[indexPath.size() - 1] != '/')
-            indexPath += "/";
-        indexPath += indexFile;
-
-        struct stat stIndex;
-        if (stat(indexPath.c_str(), &stIndex) == 0 &&
-            !S_ISDIR(stIndex.st_mode)) {
-            // servir le fichier index via GET (binaire + content-type ->
-            // handleGET amélioré)
-            if (client.request.method == "GET") {
-                handleGET(client, indexPath);
-                return;
-            }
-            // si quelqu’un fait POST/DELETE sur un directory
-            generateErrorResponse(client, 403);
-            return;
-        }
-
-        // sinon autoindex si activé
-        if (isAutoindexOn(client.locationBlock, client.serverBlock)) {
-            generateAutoindex(client, fullPath, pathOnly);
-            return;
-        }
-
-        generateErrorResponse(client, 403);
-        return;
-    }
-
-    // Ni dossier ni fichier régulier -> 404
-    if (!S_ISREG(st.st_mode)) {
-        generateErrorResponse(client, 404);
-        return;
-    }
-
+    // CGI: extension-based, script must exist
     std::string interpreter = pickCgiInterpreter(fullPath);
     if (!interpreter.empty()) {
-        // CGI pour GET/POST
-        if (client.request.method != "GET" && client.request.method != "POST") {
+        if (method != "GET" && method != "POST") {
             generateErrorResponse(client, 405);
+            return;
+        }
+
+        struct stat stScript;
+        if (stat(fullPath.c_str(), &stScript) < 0 ||
+            S_ISDIR(stScript.st_mode) || !S_ISREG(stScript.st_mode)) {
+            generateErrorResponse(client, 404);
             return;
         }
 
         try {
             startCgiForClient(client, interpreter, fullPath, queryString);
-            // le CGI sera drivé par poll() via ses pipes
             client.wantRead = false;
             client.wantWrite = false;
             client.state = WAIT_CGI;
@@ -304,13 +266,84 @@ void TCPserver::handleRequest(Client &client) {
         }
     }
 
-    const std::string &method = client.request.method;
+    // POST non-CGI: may create new file -> do NOT 404 on stat failure
+    if (method == "POST") {
+        // refuse POST on URL ending with '/'
+        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] == '/') {
+            generateErrorResponse(client, 403);
+            return;
+        }
+
+        // if existing path is a directory -> forbidden
+        struct stat stPost;
+        if (stat(fullPath.c_str(), &stPost) == 0 && S_ISDIR(stPost.st_mode)) {
+            generateErrorResponse(client, 403);
+            return;
+        }
+
+        handlePOST(client, fullPath);
+        return;
+    }
+
+    // GET / DELETE: must exist
+    struct stat st;
+    if (stat(fullPath.c_str(), &st) < 0) {
+        generateErrorResponse(client, 404);
+        return;
+    }
+
+    // Directory logic (GET only)
+    if (S_ISDIR(st.st_mode)) {
+        // redirect /dir -> /dir/ ONLY for GET
+        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] != '/') {
+            if (method == "GET") {
+                std::string location = pathOnly + "/";
+                if (!queryString.empty())
+                    location += "?" + queryString;
+                sendRedirect(client, location);
+                return;
+            }
+            generateErrorResponse(client, 403);
+            return;
+        }
+
+        // try index
+        std::string indexFile =
+            getIndexFile(client.locationBlock, client.serverBlock);
+        std::string indexPath = fullPath;
+        if (!indexPath.empty() && indexPath[indexPath.size() - 1] != '/')
+            indexPath += "/";
+        indexPath += indexFile;
+
+        struct stat stIndex;
+        if (stat(indexPath.c_str(), &stIndex) == 0 &&
+            !S_ISDIR(stIndex.st_mode)) {
+            if (method == "GET") {
+                handleGET(client, indexPath);
+                return;
+            }
+            generateErrorResponse(client, 403);
+            return;
+        }
+
+        // autoindex only for GET
+        if (method == "GET" &&
+            isAutoindexOn(client.locationBlock, client.serverBlock)) {
+            generateAutoindex(client, fullPath, pathOnly);
+            return;
+        }
+
+        generateErrorResponse(client, 403);
+        return;
+    }
+
+    if (!S_ISREG(st.st_mode)) {
+        generateErrorResponse(client, 404);
+        return;
+    }
 
     if (method == "GET") {
         handleGET(client, fullPath);
-        return;
-    } else if (method == "POST") {
-        handlePOST(client, fullPath);
         return;
     } else if (method == "DELETE") {
         handleDELETE(client, fullPath);

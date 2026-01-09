@@ -24,6 +24,23 @@ static std::string normalizeLoc(std::string loc) {
     return loc;
 }
 
+static std::string gab_joinPath(std::string a, const std::string &b) {
+    if (a.empty())
+        return b;
+    if (b.empty())
+        return a;
+
+    bool aSlash = (a[a.size() - 1] == '/');
+    bool bSlash = (b[0] == '/');
+
+    if (aSlash && bSlash)
+        a.erase(a.size() - 1);
+    else if (!aSlash && !bSlash)
+        a += "/";
+
+    return a + b;
+}
+
 std::string TCPserver::buildFullPath(const std::string &requestPath,
                                      const std::string &root,
                                      const std::string &locationPrefix) const {
@@ -52,7 +69,7 @@ std::string TCPserver::buildFullPath(const std::string &requestPath,
         // sinon "/kapouetX" => on ne touche pas
     }
 
-    return joinPath(root, remainder);
+    return gab_joinPath(root, remainder);
 }
 
 /*

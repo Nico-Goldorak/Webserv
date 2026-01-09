@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   Config.cpp                                         :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.s19.be>         +#+  +:+       +#+        */
+/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:17 by nicolive          #+#    #+#             */
-/*   Updated: 2025/11/13 18:35:43 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/09 13:40:55 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -31,7 +31,15 @@ void Config::parseConfig(const std::string filename) {
     std::string content = buffer.str();
     file.close();
 
+    checkBrackets(content);
+    checkSemicolons(content);
+
     std::vector<std::string> tokens = tokenization(content);
+
+    //------------FOR DEBUG---------------
+    // for (size_t i = 0; i < tokens.size(); i++) {
+    //     std::cout << tokens[i] << std::endl;
+    // }
     size_t pos = 0;
 
     while (pos < tokens.size()) {
@@ -77,7 +85,6 @@ std::vector<std::string> Config::tokenization(const std::string &content) {
                 tokens.push_back(token);
         }
     }
-
     return tokens;
 }
 
@@ -94,13 +101,17 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
 
     ++pos;
     while (pos < tokens.size() && tokens[pos] != "}") {
-        if (tokens[pos] == "location") // removed '|| tokens[pos] == "server"'
-            block.location.push_back(parseBlock(tokens, pos));
-        else {
-            block.keys.push_back(parseKeys(tokens, pos));
-        }
+        if (tokens[pos] == "location" && block.name == "server")
+            block.locations.push_back(parseBlock(tokens, pos));
+        else if (tokens[pos] == "location" && block.name != "server")
+            throw std::runtime_error(
+                "Location {} need to be inside a server{} and not " +
+                block.name + " {}");
+        else
+            block.keys.push_back(parseKeys(tokens, pos, block));
     }
-
+    if (block.name == "server")
+        checkDuplicatePort(block.listeningPorts);
     if (pos == tokens.size() || tokens[pos] != "}")
         throw std::runtime_error("Expected '}' to close block " + block.name);
 
@@ -108,24 +119,57 @@ Block Config::parseBlock(std::vector<std::string> &tokens, size_t &pos) {
     return block;
 }
 
-key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos) {
+key Config::parseKeys(std::vector<std::string> &tokens, size_t &pos,
+                      Block &block) {
     key keys;
 
     keys.name = tokens[pos++];
 
+    if (!isValidDirectiveName(keys.name))
+        throw std::runtime_error("Unknown directive: " + keys.name);
+
     while (pos < tokens.size() && tokens[pos] != ";") {
-        // const std::string &value = tokens[pos];
-        if (keys.name == "listen")
-            // I messed up this funciton, sorry '-_-
-            // Nico TODO: Check if we have multiple ports to listen to (listen
-            // may contain several ports) Nico TODO: Can you make _hosts and
-            // _listeningPorts stored within the "Block" struct instead of
-            // "Config" (easier to access and setup listener that way) Nico
-            // TODO: fix logic to store key:value(s) correctly
-            _listeningPorts.push_back(strToInt(tokens[pos]));
-        else if (keys.name == "host")
+        if (keys.name == "listen") {
+            for (size_t k = 0; k < tokens[pos].size(); ++k) {
+                char c = tokens[pos][k];
+                if (!isdigit(c))
+                    throw std::runtime_error("Invalid port format: " +
+                                             tokens[pos]);
+            }
+            int p = 0;
+            try {
+                p = strToInt(tokens[pos]);
+            } catch (...) {
+                throw std::runtime_error("Invalid port: '" + tokens[pos] + "'");
+            }
+            if (p < 1 || p > 65535)
+                throw std::runtime_error("Port out of range: " + tokens[pos]);
+
+            block.listeningPorts.push_back(p);
+        } else if (keys.name == "host")
             _hosts.push_back(tokens[pos]);
+
         keys.values.push_back(tokens[pos++]);
+    }
+
+    // check if keys is empty for host set to default 0.0.0.0 else error
+    if (keys.values.empty()) {
+        if (keys.name == "host") {
+            _hosts.push_back("0.0.0.0");
+            keys.values.push_back("0.0.0.0");
+        } else
+            throw std::runtime_error("Directive '" + keys.name +
+                                     "' must have at least one value");
+    }
+
+    for (size_t i = 0; i < keys.values.size(); ++i) {
+        std::string &v = keys.values[i];
+        if (v.find('{') != std::string::npos ||
+            v.find('}') != std::string::npos ||
+            v.find(';') != std::string::npos) {
+            throw std::runtime_error("Invalid value inside Directive '" +
+                                     keys.name + "' : '" + v + "'");
+        }
     }
 
     if (pos == tokens.size() || tokens[pos] != ";")
@@ -148,7 +192,7 @@ static void printBlock(const Block &block, int indent = 0) {
     std::cout << tab << "Block: " << block.name << std::endl;
 
     if (!block.paths.empty()) {
-        std::cout << tab << "Paths: ";
+        std::cout << tab << tab << "Paths: ";
         for (size_t i = 0; i < block.paths.size(); i++) {
             std::cout << block.paths[i] << " ";
         }
@@ -158,7 +202,7 @@ static void printBlock(const Block &block, int indent = 0) {
     for (size_t i = 0; i < block.keys.size(); i++) {
         const key &k = block.keys[i];
 
-        std::cout << tab << "Key: " << k.name << " = ";
+        std::cout << tab << tab << "Key: " << k.name << " = ";
 
         for (size_t j = 0; j < k.values.size(); j++) {
             std::cout << k.values[j] << " ";
@@ -166,8 +210,8 @@ static void printBlock(const Block &block, int indent = 0) {
         std::cout << std::endl;
     }
 
-    for (size_t i = 0; i < block.location.size(); i++) {
-        printBlock(block.location[i], indent + 1);
+    for (size_t i = 0; i < block.locations.size(); i++) {
+        printBlock(block.locations[i], indent + 1);
     }
 }
 
