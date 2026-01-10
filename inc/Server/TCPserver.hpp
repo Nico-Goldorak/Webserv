@@ -105,7 +105,7 @@ class TCPserver {
 
     CGI *findCgiByFd(int fd);
     void cleanupCgiForClient(const Client &client);
-    void handleCgiIo(int fd, short revents);
+    void handleCgiIO(int fd, short revents);
     void buildAndSendCgiResponse(Client &cl, const std::string &out);
 
     void initListeners();
@@ -113,7 +113,9 @@ class TCPserver {
     void closeAllSockets();
 
     void init_pollfds(std::vector<struct pollfd> &pfds);
+    void handleClientIO(int fd, short revents);
     void acceptNewClient(int listenFd);
+    void closeClientConnexion(int fd);
     void parseRequestLineAndHeaders(Client &client,
                                     const std::string &headersPart);
     void ReadfromClient(Client &client);
@@ -131,7 +133,6 @@ class TCPserver {
     void handleDELETE(Client &client, const std::string &path);
     void handleRequest(Client &client);
     void WritetoClient(Client &client);
-    void closeClientConnexion(int fd);
 };
 
 size_t getMaxBodySizeFromConfig(const Block *loc, const Block *srv);

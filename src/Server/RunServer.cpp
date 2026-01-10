@@ -2,8 +2,7 @@
 #include <poll.h>
 
 void TCPserver::run() {
-    static const int POLL_TIMEOUT_MS = 1000; // 1s tick
-    static const int CLIENT_TIMEOUT_S = 30;  // 30s idle
+    static const int POLL_TIMEOUT_MS = 1000;
 
     while (true) {
         std::vector<struct pollfd> pfds;
@@ -20,8 +19,6 @@ void TCPserver::run() {
                 acceptNewClient(pfds[i].fd);
         }
 
-        // client + CGI management loop
-        time_t now = time(NULL);
         for (size_t i = _listeners.size(); i < pfds.size(); ++i) {
             int fd = pfds[i].fd;
             short revents = pfds[i].revents;
@@ -29,30 +26,33 @@ void TCPserver::run() {
             if (revents == 0)
                 continue;
 
-            // 1) client
-            std::map<int, Client>::iterator it = _clients.find(fd);
-            if (it != _clients.end()) {
-                Client &client = it->second;
-
-                if (client.state == CLOSE_CONNECTION ||
-                    now - client.lastActivity > CLIENT_TIMEOUT_S ||
-                    revents & (POLLERR | POLLHUP | POLLNVAL))
-                    closeClientConnexion(fd);
-
-                if (client.state == READ_REQUEST && (revents & POLLIN))
-                    ReadfromClient(client);
-
-                if (client.state == HANDLE_REQUEST)
-                    handleRequest(client);
-
-                if (client.state == SEND_RESPONSE && (revents & POLLOUT))
-                    WritetoClient(client);
-
-                continue;
-            }
-            // 2) CGI
-            handleCgiIo(fd, revents);
+            handleClientIO(fd, revents);
+            handleCgiIO(fd, revents);
         }
+    }
+}
+
+void TCPserver::handleClientIO(int fd, short revents) {
+    static const int CLIENT_TIMEOUT_S = 30; // 30s idle
+    time_t now = time(NULL);
+    std::map<int, Client>::iterator it = _clients.find(fd);
+
+    if (it != _clients.end()) {
+        Client &client = it->second;
+
+        if (client.state == CLOSE_CONNECTION ||
+            now - client.lastActivity > CLIENT_TIMEOUT_S ||
+            revents & (POLLERR | POLLHUP | POLLNVAL))
+            closeClientConnexion(fd);
+
+        if (client.state == READ_REQUEST && (revents & POLLIN))
+            ReadfromClient(client);
+
+        if (client.state == HANDLE_REQUEST)
+            handleRequest(client);
+
+        if (client.state == SEND_RESPONSE && (revents & POLLOUT))
+            WritetoClient(client);
     }
 }
 
@@ -115,10 +115,10 @@ void TCPserver::acceptNewClient(int listenFd) {
         c.serverBlock = NULL;
 
         // rajout gab
-        c.locationBlock = NULL; // update apres parsing requete
-        c.state = READ_REQUEST; // 1e stade Enum
-        c.bodyExpected = 0;     // stock la valeur de Content-Length
-        c.bodyReceived = 0;     // mise à jour au fur et à mesure des recv()
+        c.locationBlock = NULL;
+        c.state = READ_REQUEST;
+        c.bodyExpected = 0;
+        c.bodyReceived = 0;
         c.chunked = false;
         c.request.bodyComplete = false;
         c.request.headersComplete = false;
