@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/08 19:43:39 by gnyssens         ###   ########.fr       */
+/*   Updated: 2026/01/10 16:20:48 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -53,6 +53,9 @@ struct HttpRequest {
   std::string target;  // URL demandée par le client
   std::string version; // souvent: HTTP/1.1
 
+  std::string path;
+  std::string query_string; // ?... apres target
+
   std::map<std::string, std::string> headers; // dictionnaire de headers (par ex. `Host: localhost:8080`)
   std::string body;                           // surtout utile pr POST
 
@@ -85,7 +88,7 @@ struct Client {
   size_t bodyExpected;        // Content-Length (0 if none)
   size_t bodyReceived;        // used for Content-Length bodies
   bool chunked;               // true if Transfer-Encoding: chunked
-  size_t chunkBytesRemaining; // remaining bytes in current chunk
+  size_t chunkBytesRemaining; // remaining bytes in current chunk UTILE ??????????
   int listenerFd;             // fd du listener qui a accepté ce client^
 
   time_t lastActivity;

@@ -174,57 +174,40 @@ static std::string pickCgiInterpreter(const std::string &fsPath) {
     return "/usr/bin/go";
   return "";
 }
-
 void TCPserver::handleRequest(Client &client)
 {
-    // Split target -> path + query
-    std::string target = client.request.target;
-    std::string pathOnly = target;
-    std::string queryString;
+    // On part du principe que ReadFromClient a déjà :
+    // - parsé request.path + request.query_string
+    // - choisi serverBlock + locationBlock
+    // - rempli request.body (dé-chunké si needed)
+    // - validé max_body_size
 
-    size_t qpos = target.find('?');
-    if (qpos != std::string::npos)
-    {
-        pathOnly = target.substr(0, qpos);
-        queryString = target.substr(qpos + 1);
-    }
-    if (pathOnly.empty())
-        pathOnly = "/";
+    const std::string &pathOnly = client.request.path;
+    const std::string &queryString = client.request.query_string;
+    const std::string &method = client.request.method;
 
-    // Choose server + location
+    // Sécurité: si jamais un appel arrive ici sans blocs (devrait pas), on tente de réparer.
     if (!client.serverBlock)
         client.serverBlock = chooseServerBlock(client);
-    if (!client.serverBlock)
-    {
+    if (!client.serverBlock) {
         generateErrorResponse(client, 500);
         return;
     }
-
-    client.locationBlock = findLocationBlock(*client.serverBlock, pathOnly);
     if (!client.locationBlock) {
-        client.locationBlock = client.serverBlock;
-	}
+        client.locationBlock = findLocationBlock(*client.serverBlock, pathOnly);
+        if (!client.locationBlock)
+            client.locationBlock = client.serverBlock;
+    }
 
-	if (client.request.method == "POST") //rajout tardif : check body max de la config
-	{
-    	size_t maxBody = getMaxBodySizeFromConfig(client.locationBlock, client.serverBlock);
-    	if (client.bodyExpected > maxBody) {
-       		generateErrorResponse(client, 413);
-        	return;
-   		}
-	}
-	
     // Method allowed?
-    if (!isMethodAllowed(client))
-    {
+    if (!isMethodAllowed(client)) {
         generateErrorResponse(client, 405);
         return;
     }
 
     // Root + fullPath
     std::string root = getRoot(client);
-    if (root.empty())
-    {
+    if (root.empty()) {
         generateErrorResponse(client, 500);
         return;
     }
@@ -234,27 +217,21 @@ void TCPserver::handleRequest(Client &client)
         locPrefix = client.locationBlock->paths[0];
 
     std::string fullPath = buildFullPath(pathOnly, root, locPrefix);
-    if (fullPath.empty())
-    {
+    if (fullPath.empty()) {
         generateErrorResponse(client, 403);
         return;
     }
 
-    const std::string &method = client.request.method;
-
     // Config redirection: return 301 <url>
     const key *retKey = findKey(*client.locationBlock, "return");
-    if (retKey)
-    {
-        if (retKey->values.size() < 2)
-        {
+    if (retKey) {
+        if (retKey->values.size() < 2) {
             generateErrorResponse(client, 500);
             return;
         }
         const std::string &code = retKey->values[0];
         const std::string &redirTarget = retKey->values[1];
-        if (code != "301")
-        {
+        if (code != "301") {
             generateErrorResponse(client, 500);
             return;
         }
@@ -264,51 +241,43 @@ void TCPserver::handleRequest(Client &client)
 
     // CGI: extension-based, script must exist
     std::string interpreter = pickCgiInterpreter(fullPath);
-    if (!interpreter.empty())
-    {
-        if (method != "GET" && method != "POST")
-        {
+    if (!interpreter.empty()) {
+        if (method != "GET" && method != "POST") {
             generateErrorResponse(client, 405);
             return;
         }
 
         struct stat stScript;
-        if (stat(fullPath.c_str(), &stScript) < 0 || S_ISDIR(stScript.st_mode) || !S_ISREG(stScript.st_mode))
-        {
+        if (stat(fullPath.c_str(), &stScript) < 0 || S_ISDIR(stScript.st_mode) || !S_ISREG(stScript.st_mode)) {
             generateErrorResponse(client, 404);
             return;
         }
 
-        try
-        {
+        try {
+            // IMPORTANT: client.request.body est déjà dé-chunké si besoin
             startCgiForClient(client, interpreter, fullPath, queryString);
             client.wantRead = false;
             client.wantWrite = false;
             client.state = WAIT_CGI;
             client.lastActivity = time(NULL);
             return;
-        }
-        catch (...)
-        {
+        } catch (...) {
             generateErrorResponse(client, 500);
             return;
         }
     }
 
     // POST non-CGI: may create new file -> do NOT 404 on stat failure
-    if (method == "POST")
-    {
+    if (method == "POST") {
         // refuse POST on URL ending with '/'
-        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] == '/')
-        {
+        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] == '/') {
             generateErrorResponse(client, 403);
             return;
         }
 
         // if existing path is a directory -> forbidden
         struct stat stPost;
-        if (stat(fullPath.c_str(), &stPost) == 0 && S_ISDIR(stPost.st_mode))
-        {
+        if (stat(fullPath.c_str(), &stPost) == 0 && S_ISDIR(stPost.st_mode)) {
             generateErrorResponse(client, 403);
             return;
         }
@@ -319,20 +288,16 @@ void TCPserver::handleRequest(Client &client)
 
     // GET / DELETE: must exist
     struct stat st;
-    if (stat(fullPath.c_str(), &st) < 0)
-    {
+    if (stat(fullPath.c_str(), &st) < 0) {
         generateErrorResponse(client, 404);
         return;
     }
 
     // Directory logic (GET only)
-    if (S_ISDIR(st.st_mode))
-    {
-        // redirect /dir -> /dir/ ONLY for GET
-        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] != '/')
-        {
-            if (method == "GET")
-            {
+    if (S_ISDIR(st.st_mode)) {
+        // redirect /dir -> /dir/ ONLY for GET (sinon 403)
+        if (!pathOnly.empty() && pathOnly[pathOnly.size() - 1] != '/') {
+            if (method == "GET") {
                 std::string location = pathOnly + "/";
                 if (!queryString.empty())
                     location += "?" + queryString;
@@ -351,10 +316,8 @@ void TCPserver::handleRequest(Client &client)
         indexPath += indexFile;
 
         struct stat stIndex;
-        if (stat(indexPath.c_str(), &stIndex) == 0 && !S_ISDIR(stIndex.st_mode))
-        {
-            if (method == "GET")
-            {
+        if (stat(indexPath.c_str(), &stIndex) == 0 && !S_ISDIR(stIndex.st_mode)) {
+            if (method == "GET") {
                 handleGET(client, indexPath);
                 return;
             }
@@ -363,8 +326,7 @@ void TCPserver::handleRequest(Client &client)
         }
 
         // autoindex only for GET
-        if (method == "GET" && isAutoindexOn(client.locationBlock, client.serverBlock))
-        {
+        if (method == "GET" && isAutoindexOn(client.locationBlock, client.serverBlock)) {
             generateAutoindex(client, fullPath, pathOnly);
             return;
         }
@@ -373,22 +335,19 @@ void TCPserver::handleRequest(Client &client)
         return;
     }
 
-    if (!S_ISREG(st.st_mode))
-    {
+    if (!S_ISREG(st.st_mode)) {
         generateErrorResponse(client, 404);
         return;
     }
 
-    if (method == "GET")
-    {
+    if (method == "GET") {
         handleGET(client, fullPath);
         return;
-    }
-    else if (method == "DELETE")
-    {
+    } else if (method == "DELETE") {
         handleDELETE(client, fullPath);
         return;
     }
 
     generateErrorResponse(client, 501);
 }
+
