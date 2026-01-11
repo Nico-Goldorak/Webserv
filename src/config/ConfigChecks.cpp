@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigChecks.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
+/*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/09 12:49:34 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/11 16:06:39 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,7 +30,7 @@ bool Config::isValidDirectiveName(const std::string &s) {
     allowed.insert("root");
     allowed.insert("index");
     allowed.insert("methods");
-    allowed.insert("allowed_size");
+    allowed.insert("allowed_size"); //retirer
     allowed.insert("error_page");
     allowed.insert("limit_body_size");
     allowed.insert("client_max_body_size");
