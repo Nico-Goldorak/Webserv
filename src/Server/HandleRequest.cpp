@@ -184,16 +184,15 @@ void TCPserver::handleRequest(Client &client) {
         client.locationBlock = client.serverBlock;
     }
 
-    if (client.request.method ==
-        "POST") // rajout tardif : check body max de la config
-    {
-        size_t maxBody =
-            getMaxBodySizeFromConfig(client.locationBlock, client.serverBlock);
-        if (client.bodyExpected > maxBody) {
-            generateErrorResponse(client, 413);
-            return;
-        }
-    }
+	if (client.request.method == "POST" && !client.chunked && client.bodyExpected != static_cast<size_t>(-1))
+	{
+    	size_t maxBody = getMaxBodySizeFromConfig(client.locationBlock, client.serverBlock);
+    	if (client.bodyExpected > maxBody)
+		{
+        	generateErrorResponse(client, 413);
+        	return;
+		}
+	}
 
     // Method allowed?
     if (!isMethodAllowed(client)) {

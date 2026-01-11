@@ -42,33 +42,47 @@ int ft_atoi(const char *str) {
     return ((int)sign * res);
 }
 
+static bool parseSizeTDec(const std::string &s, size_t &out) {
+    if (s.empty())
+        return false;
+    size_t v = 0;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s[i] < '0' || s[i] > '9')
+            return false;
+        size_t digit = static_cast<size_t>(s[i] - '0');
+        if (v > (static_cast<size_t>(-1) - digit) / 10)
+            return false;
+        v = v * 10 + digit;
+    }
+    out = v;
+    return true;
+}
+
 size_t getMaxBodySizeFromConfig(const Block *loc, const Block *srv) {
-    const size_t fallback = 1000000; // un peu arbitraire
+    const size_t fallback = 1000000; // fallback 
 
     const key *k = NULL;
-    int tmp;
+    size_t v = 0;
+
     if (loc) {
         k = findKey(*loc, "client_max_body_size");
         if (k && !k->values.empty()) {
-            tmp = ft_atoi(k->values[0].c_str());
-            if (tmp <= 0)
+            if (!parseSizeTDec(k->values[0], v) || v == 0)
                 return fallback;
-            else
-                return (size_t)tmp;
+            return v;
         }
     }
     if (srv) {
         k = findKey(*srv, "client_max_body_size");
         if (k && !k->values.empty()) {
-            tmp = ft_atoi(k->values[0].c_str());
-            if (tmp <= 0)
+            if (!parseSizeTDec(k->values[0], v) || v == 0)
                 return fallback;
-            else
-                return (size_t)tmp;
+            return v;
         }
     }
     return fallback;
 }
+
 
 std::string reasonPhrase(int status) {
     switch (status) {
