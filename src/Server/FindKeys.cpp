@@ -9,7 +9,3 @@ const key *findKey(const Block &block, const std::string &name) {
     }
     return NULL;
 }
-
-// jsp trop quand celle-la sera utile
-// std::vector<const key *> findAllKeys(const Block &block, const std::string
-// &name); // TODO:

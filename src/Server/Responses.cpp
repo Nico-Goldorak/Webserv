@@ -85,36 +85,33 @@ static std::string gab_joinPath(std::string a, std::string b) {
     return a + b;
 }
 
-static std::string resolveErrorPageFsPath(const Client &client,
-                                          const std::string &value) {
-    if (value.empty())
-        return "";
+static std::string resolveErrorPageFsPath(const Client &client, const std::string &value)
+{
+	if (value.empty())
+		return "";
 
-    // si c'est déjà un path absolu vers un fichier existant, on le prend
-    if (!value.empty() && value[0] == '/' && isRegularFile(value))
-        return value;
+	if (!value.empty() && value[0] == '/' && isRegularFile(value))
+		return value;
 
-    // sinon, on l'interprète comme un chemin "dans le root"
-    std::string root = getRoot(client);
-    if (root.empty())
-        return "";
+	std::string root = getRoot(client);
+	if (root.empty())
+		return "";
 
-    std::string candidate = value;
-    // value peut être "/errors/404.html"
-    candidate = gab_joinPath(root, candidate);
+	std::string candidate = value;
+	candidate = gab_joinPath(root, candidate);
 
-    if (isRegularFile(candidate))
-        return candidate;
+	if (isRegularFile(candidate))
+		return candidate;
 
-    return "";
+	return "";
 }
 
 static std::string basicErrorHtml(int status) {
-    std::string phrase = reasonPhrase(status);
-    std::ostringstream oss;
-    oss << "<html><head><title>" << status << " " << phrase << "</title></head>"
-        << "<body><h1>" << status << " " << phrase << "</h1></body></html>";
-    return oss.str();
+	std::string phrase = reasonPhrase(status);
+	std::ostringstream oss;
+	oss << "<html><head><title>" << status << " " << phrase << "</title></head>"
+		<< "<body><h1>" << status << " " << phrase << "</h1></body></html>";
+	return oss.str();
 }
 
 void TCPserver::generateErrorResponse(Client &client, int status)
@@ -128,7 +125,6 @@ void TCPserver::generateErrorResponse(Client &client, int status)
 
 	std::string fsPath = resolveErrorPageFsPath(client, errorValue);
 
-	// si on a une error page custom valide
 	if (!fsPath.empty()) {
 		std::string body;
 		if (readFileBinary(fsPath, body)) {
