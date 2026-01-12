@@ -6,7 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 13:56:07 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/08 19:43:39 by gnyssens         ###   ########.fr       */
+/*   Updated: 2026/01/12 11:51:57 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,7 +67,6 @@ struct Client {
     std::string recvBuffer;
     std::string sendBuffer;
     const Block *serverBlock;
-    bool keepAlive;
 
     const Block *locationBlock;
 
@@ -136,6 +135,10 @@ class TCPserver {
 };
 
 size_t getMaxBodySizeFromConfig(const Block *loc, const Block *srv);
+std::string trim(const std::string &s);
+std::string toLower(std::string s);
+std::string sizeToStr(size_t n);
+std::string getPathOnly(const std::string &target);
 
 const key *findKey(const Block &block, const std::string &name); // TODO:
 std::vector<std::string> getStringValues(const Block &block,
