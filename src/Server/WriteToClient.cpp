@@ -12,12 +12,7 @@ void TCPserver::WritetoClient(Client &client)
 	ssize_t bytes = send(client.fd, client.sendBuffer.c_str(), client.sendBuffer.size(), 0);
 	client.lastActivity = time(NULL);
 
-	if (bytes == 0) {
-		client.state = CLOSE_CONNECTION;
-		return;
-	}
-	if (bytes < 0) {
-		// poll said writable, mais send failed
+	if (bytes <= 0) {
 		client.state = CLOSE_CONNECTION;
 		return;
 	}

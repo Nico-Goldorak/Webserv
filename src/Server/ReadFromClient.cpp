@@ -232,7 +232,8 @@ void TCPserver::ReadfromClient(Client &client)
 
 	if (bytes <= 0)
 	{
-		client.state = CLOSE_CONNECTION;
+		if (bytes == 0)
+			client.state = CLOSE_CONNECTION;
 		return;
 	}
 
