@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/13 14:03:17 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/13 14:34:18 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -132,7 +132,7 @@ void Config::checkClientBodySizeValue(const std::vector<std::string> &tokens, co
 			} catch (...) {
 				throw std::runtime_error("Invalid client_max_body_size: '" + tokens[pos] + "'");
 			}
-			if (p < 1 || p > 1000000)
+			if (p < 1 || p > 1073741824)
 				throw std::runtime_error("client_max_body_size out of range: " + tokens[pos]);
 }
 
