@@ -33,6 +33,7 @@
 	<textarea id="content" placeholder="File content">hello world</textarea>
 
 	<button onclick="upload()">Upload</button>
+	<button onclick="deleteFile()">Delete file</button>
 
 	<div id="status"></div>
 
@@ -46,7 +47,7 @@
 				return;
 			}
 
-			fetch(`http://127.0.0.1:8080/upload/${encodeURIComponent(filename)}`, {
+			fetch(`/upload/${encodeURIComponent(filename)}`, {
 				method: "POST",
 				headers: {
 					"Content-Type": "text/plain"
@@ -60,6 +61,32 @@
 			.catch(err => {
 				document.getElementById("status").textContent =
 					"❌ Error: " + err.message;
+			});
+		}
+
+		function deleteFile() {
+			const filename = document.getElementById("filename").value.trim();
+
+			if (!filename) {
+				document.getElementById("status").textContent = "❌ Filename required to delete";
+				return;
+			}
+
+			fetch(`/upload/${encodeURIComponent(filename)}`, {
+				method: "DELETE"
+			})
+			.then(res => {
+				if (res.ok) {
+					return res.text();
+				}
+				throw new Error(`Server responded with ${res.status}`);
+			})
+			.then(() => {
+				document.getElementById("status").textContent = "✅ Deleted successfully";
+			})
+			.catch(err => {
+				document.getElementById("status").textContent =
+					"❌ Delete error: " + err.message;
 			});
 		}
 	</script>
