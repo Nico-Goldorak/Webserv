@@ -6,11 +6,7 @@
 /*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-<<<<<<< HEAD
-/*   Updated: 2026/01/13 12:56:04 by nicolive         ###   ########.fr       */
-=======
-/*   Updated: 2026/01/11 16:06:39 by gnyssens         ###   ########.fr       */
->>>>>>> 0ffe39a (chunked marche, encore sale visuellement)
+/*   Updated: 2026/01/13 13:31:07 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,7 +23,6 @@ bool Config::isConfigFileValid(const std::string filename) {
 }
 
 bool Config::isValidDirectiveName(const std::string &s) {
-<<<<<<< HEAD
 	static std::set<std::string> allowed;
 	allowed.insert("listen");
 	allowed.insert("host");
@@ -46,26 +41,6 @@ bool Config::isValidDirectiveName(const std::string &s) {
 	allowed.insert("cgi_param");
 	allowed.insert("include");
 	allowed.insert("return");
-=======
-    static std::set<std::string> allowed;
-    allowed.insert("listen");
-    allowed.insert("host");
-    allowed.insert("server_name");
-    allowed.insert("root");
-    allowed.insert("index");
-    allowed.insert("methods");
-    allowed.insert("allowed_size"); //retirer
-    allowed.insert("error_page");
-    allowed.insert("limit_body_size");
-    allowed.insert("client_max_body_size");
-    allowed.insert("allowed_methods");
-    allowed.insert("autoindex");
-    allowed.insert("index");
-    allowed.insert("include");
-    allowed.insert("cgi_param");
-    allowed.insert("include");
-    allowed.insert("return");
->>>>>>> 0ffe39a (chunked marche, encore sale visuellement)
 
 	return allowed.count(s) > 0;
 }

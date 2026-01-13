@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   InitServer.cpp                                     :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
+/*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/22 09:48:26 by gmiorcec          #+#    #+#             */
-/*   Updated: 2026/01/09 12:21:41 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/13 13:32:08 by gnyssens         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -34,9 +34,6 @@ void TCPserver::init() {
     }
 }
 
-// const std::vector<int> &TCPserver::getListenFds() const {
-//   return _listenFds;
-// }
 
 const std::vector<Listener> &TCPserver::getListeners() const {
     return _listeners;
