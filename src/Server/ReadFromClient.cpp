@@ -228,7 +228,8 @@ void TCPserver::ReadfromClient(Client &client)
 	char buffer[4096];
 	ssize_t bytes = recv(client.fd, buffer, sizeof(buffer), 0);
 
-	client.lastActivity = time(NULL);
+	if (bytes > 0)
+		client.lastActivity = time(NULL);
 
 	if (bytes <= 0)
 	{
