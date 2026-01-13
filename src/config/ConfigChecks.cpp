@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   ConfigChecks.cpp                                   :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: gnyssens <gnyssens@student.42.fr>          +#+  +:+       +#+        */
+/*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/13 11:06:24 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/13 13:31:07 by gnyssens         ###   ########.fr       */
+/*   Updated: 2026/01/13 14:03:17 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -117,4 +117,45 @@ void Config::checkDuplicatePort(const std::vector<int> &listeningPorts) {
 					intToStr(port1) + " : " + intToStr(port2));
 		}
 	}
+}
+
+void Config::checkClientBodySizeValue(const std::vector<std::string> &tokens, const size_t pos) {
+	for (size_t k = 0; k < tokens[pos].size(); ++k) {
+				char c = tokens[pos][k];
+				if (!isdigit(c))
+					throw std::runtime_error("Invalid client_max_body_size format: " +
+											 tokens[pos]);
+			}
+			int p = 0;
+			try {
+				p = strToInt(tokens[pos]);
+			} catch (...) {
+				throw std::runtime_error("Invalid client_max_body_size: '" + tokens[pos] + "'");
+			}
+			if (p < 1 || p > 1000000)
+				throw std::runtime_error("client_max_body_size out of range: " + tokens[pos]);
+}
+
+void Config::checkPortValue(const std::vector<std::string> &tokens, const size_t pos, Block &block) {
+	for (size_t k = 0; k < tokens[pos].size(); ++k) {
+				char c = tokens[pos][k];
+				if (!isdigit(c))
+					throw std::runtime_error("Invalid port format: " +
+											 tokens[pos]);
+			}
+			int p = 0;
+			try {
+				p = strToInt(tokens[pos]);
+			} catch (...) {
+				throw std::runtime_error("Invalid port: '" + tokens[pos] + "'");
+			}
+			if (p < 1 || p > 65535)
+				throw std::runtime_error("Port out of range: " + tokens[pos]);
+
+			block.listeningPorts.push_back(p);
+}
+
+void Config::checkAllowedMethod(const std::vector<std::string> &tokens, const size_t pos) {
+	if (tokens[pos] != "GET" && tokens[pos] != "POST" && tokens[pos] != "DELETE")
+		throw std::runtime_error("Invalid method: '" + tokens[pos] + "', only GET, POST or DELETE");
 }

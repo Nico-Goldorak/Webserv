@@ -6,7 +6,7 @@
 /*   By: nicolive <nicolive@student.42belgium.be    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2025/11/12 17:44:08 by nicolive          #+#    #+#             */
-/*   Updated: 2026/01/09 13:38:16 by nicolive         ###   ########.fr       */
+/*   Updated: 2026/01/13 13:59:58 by nicolive         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -58,7 +58,11 @@ class Config {
     void checkDuplicatePort(const std::vector<int> &listeningPorts);
     void checkBrackets(const std::string &content);
     void checkSemicolons(const std::string &content);
+	void checkClientBodySizeValue(const std::vector<std::string> &tokens, const size_t pos);
+	void checkPortValue(const std::vector<std::string> &tokens, const size_t pos, Block &block);
+	void checkAllowedMethod(const std::vector<std::string> &tokens, const size_t pos);
 
+	
     std::vector<std::string> tokenization(const std::string &content);
     Block parseBlock(std::vector<std::string> &tokens, size_t &pos);
     key parseKeys(std::vector<std::string> &tokens, size_t &pos, Block &block);
