@@ -36,8 +36,7 @@ void TCPserver::handlePOST(Client &client, const std::string &path)
 		return;
 	}
 
-	std::ofstream file(path.c_str(),
-						std::ios::out | std::ios::binary | std::ios::trunc);
+	std::ofstream file(path.c_str(), std::ios::out | std::ios::binary | std::ios::trunc);
 	if (!file) {
 		generateErrorResponse(client, 403);
 		return;
