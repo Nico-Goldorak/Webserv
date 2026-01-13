@@ -23,9 +23,6 @@ void TCPserver::run() {
             int fd = pfds[i].fd;
             short revents = pfds[i].revents;
 
-            if (revents == 0)
-                continue;
-
             handleClientIO(fd, revents);
             handleCgiIO(fd, revents);
         }
@@ -44,6 +41,9 @@ void TCPserver::handleClientIO(int fd, short revents) {
             now - client.lastActivity > CLIENT_TIMEOUT_S ||
             revents & (POLLERR | POLLHUP | POLLNVAL))
             closeClientConnexion(fd);
+
+        if (revents == 0)
+            return;
 
         if (client.state == READ_REQUEST && (revents & POLLIN))
             ReadfromClient(client);
